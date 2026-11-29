@@ -35,28 +35,60 @@
 
 ## API и генерация клиента
 
-- Контракт описан на TypeSpec, из него генерируется OpenAPI-спецификация.
-- Наружу сервис отдаёт REST по этой спецификации через grpc-gateway; внутри работает gRPC-сервис на Go.
-- Для фронтенда на Vue клиентский SDK генерируется из OpenAPI (TypeScript); перед началом проверить, что генератор для TypeScript существует.
+- Контракт описан на TypeSpec (`api/main.tsp`), из него собирается OpenAPI (`api/generated/openapi.yaml`).
+- SDK фронтенда генерируется из OpenAPI генератором `@hey-api/openapi-ts` в `web/src/api/generated`.
+- Наружу сервис отдаёт REST через grpc-gateway, внутри работает gRPC-сервис на Go (`proto/`).
 - Серверные типы и маршруты из TypeSpec не генерируются: бэкенд реализуется по контракту и проверяется тестами.
 
 ## Стек
 
-- Бэкенд: Go, gRPC + grpc-gateway (REST)
-- Фронтенд: Vue
+- Бэкенд: Go, gRPC + grpc-gateway
+- Фронтенд: Vue 3, TypeScript, Vite, shadcn-vue (Tailwind CSS)
+- Контракт: TypeSpec → OpenAPI → TypeScript SDK
+- Окружение и задачи: mise
+
+## Структура
+
+```text
+api/    TypeSpec-контракт и собранный OpenAPI
+proto/  protobuf-контракт gRPC и http-gateway
+server/ Go-сервис (gRPC + REST через grpc-gateway)
+web/    Vue-приложение и сгенерированный SDK
+```
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+```bash
+mise install
+mise run install
+```
+
+`mise install` ставит Go, Node.js, pnpm, buf и линтеры версий из `mise.toml`.
+
+## Разработка
 
 ```bash
-git clone https://github.com/galkin24/ai-for-developers-project-386.git
-cd ai-for-developers-project-386
+mise run server   # бэкенд: REST на :8080, gRPC на :9090
+mise run web      # фронтенд: :5173, /api проксируется на бэкенд
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+curl http://localhost:8080/api/health
+# {"status":"ok"}
+```
+
+## Проверки
+
+```bash
+mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода
+mise run smoke    # дымовой тест: сервис поднимается и отвечает
+mise run fix      # автоисправление форматирования и линтеров
+mise run audit    # govulncheck
+```
+
+Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) коммитятся, а `mise run check` падает, если они устарели.
 
 ---
 

@@ -18,3 +18,9 @@ desktop.ini
 # Логи
 *.log
 logs/
+
+# Зависимости и сборка
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo

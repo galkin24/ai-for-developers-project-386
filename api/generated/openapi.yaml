@@ -1,0 +1,36 @@
+openapi: 3.0.0
+info:
+  title: Calendar API
+  version: 0.1.0
+  description: 'Сервис записи на звонок: типы встреч, свободные слоты и бронирования.'
+tags: []
+paths:
+  /api/health:
+    get:
+      operationId: Api_getHealth
+      summary: Проверка работоспособности
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+          description: Состояние сервиса
+      description: Ответ проверки работоспособности
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер
+    variables: {}
