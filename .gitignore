@@ -1,0 +1,20 @@
+# Редакторы и IDE
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+
+# ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Окружение и секреты
+.env
+.env.*
+!.env.example
+
+# Логи
+*.log
+logs/
