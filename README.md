@@ -63,7 +63,7 @@ mise install
 mise run install
 ```
 
-`mise install` ставит Go, Node.js, pnpm, buf и линтеры версий из `mise.toml`.
+`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`) и линтеры версий из `mise.toml`.
 
 ## Разработка
 
