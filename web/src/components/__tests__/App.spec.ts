@@ -1,13 +1,49 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
+
+import { apiListMeetingTypes, type MeetingType } from "@/api/generated";
 
 import App from "../../App.vue";
 import { createAppRouter } from "../../router";
 
 vi.mock("@/api/generated", () => ({
-  apiGetHealth: vi.fn().mockResolvedValue({ data: { status: "ok" } }),
+  apiListMeetingTypes: vi.fn(),
 }));
+
+type ListResult = Awaited<ReturnType<typeof apiListMeetingTypes>>;
+
+const meetingTypes: MeetingType[] = [
+  {
+    id: "0b6f3a52-6c1e-4d2a-9f0e-6a1d2c3b4e51",
+    slug: "znakomstvo",
+    name: "Знакомство",
+    description: "Короткий звонок",
+    durationMinutes: 15,
+  },
+  {
+    id: "9a7e4f13-8b2c-4d5e-a6f7-2c3d4e5f6a73",
+    slug: "razbor-proekta",
+    name: "Разбор проекта",
+    description: "Подробный разбор",
+    durationMinutes: 60,
+  },
+  {
+    id: "5d2c8e71-3a4b-4f6c-8e9d-1b2a3c4d5e62",
+    slug: "dolgaya-sessiya",
+    name: "Долгая сессия",
+    description: "Полтора часа",
+    durationMinutes: 90,
+  },
+];
+
+function listOk(list: MeetingType[]): ListResult {
+  return { data: { meetingTypes: list }, error: undefined } as ListResult;
+}
+
+function listFailed(): ListResult {
+  return { data: undefined, error: "Internal Server Error" } as ListResult;
+}
 
 async function mountAt(path: string) {
   const router = createAppRouter(createMemoryHistory());
@@ -17,10 +53,69 @@ async function mountAt(path: string) {
   return { wrapper, router };
 }
 
-describe("App", () => {
-  it("на главной показывает состояние API", async () => {
+beforeEach(() => {
+  vi.mocked(apiListMeetingTypes).mockReset();
+});
+
+describe("Каталог на главной", () => {
+  it("показывает типы встреч в порядке ответа с названием, описанием и длительностью", async () => {
+    vi.mocked(apiListMeetingTypes).mockResolvedValue(listOk(meetingTypes));
+
     const { wrapper } = await mountAt("/");
 
-    expect(wrapper.get('[data-testid="status"]').text()).toBe("работает");
+    const cards = wrapper.findAll('[data-testid="meeting-type"]');
+    expect(cards.map((card) => card.find("h3").text())).toEqual([
+      "Знакомство",
+      "Разбор проекта",
+      "Долгая сессия",
+    ]);
+    expect(cards[0]!.text()).toContain("Короткий звонок");
+    expect(cards.map((card) => card.get('[data-testid="duration"]').text())).toEqual([
+      "15 мин",
+      "1 ч",
+      "1 ч 30 мин",
+    ]);
+  });
+
+  it("пока каталог загружается, показывает заглушки", async () => {
+    vi.mocked(apiListMeetingTypes).mockReturnValue(new Promise(() => {}) as never);
+
+    const { wrapper } = await mountAt("/");
+
+    expect(wrapper.find('[data-testid="catalog-loading"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="meeting-type"]')).toHaveLength(0);
+  });
+
+  it("при ошибке показывает сообщение, а «Повторить» загружает каталог заново", async () => {
+    vi.mocked(apiListMeetingTypes)
+      .mockResolvedValueOnce(listFailed())
+      .mockResolvedValueOnce(listOk(meetingTypes));
+
+    const { wrapper } = await mountAt("/");
+    expect(wrapper.get('[data-testid="catalog-error"]').text()).toContain(
+      "Не удалось загрузить типы встреч",
+    );
+
+    await wrapper.get('[data-testid="catalog-error"] button').trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="catalog-error"]').exists()).toBe(false);
+    expect(wrapper.findAll('[data-testid="meeting-type"]')).toHaveLength(3);
+  });
+
+  it("если запрос упал с исключением, тоже показывает ошибку", async () => {
+    vi.mocked(apiListMeetingTypes).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    const { wrapper } = await mountAt("/");
+
+    expect(wrapper.find('[data-testid="catalog-error"]').exists()).toBe(true);
+  });
+
+  it("если типов встреч нет, так и говорит", async () => {
+    vi.mocked(apiListMeetingTypes).mockResolvedValue(listOk([]));
+
+    const { wrapper } = await mountAt("/");
+
+    expect(wrapper.get('[data-testid="catalog-empty"]').text()).toBe("Типов встреч пока нет");
   });
 });

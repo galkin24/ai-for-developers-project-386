@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package calendar.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1";
+
+// CatalogService отдаёт Каталог типов встреч.
+service CatalogService {
+  // ListMeetingTypes возвращает типы встреч по длительности, при равной — по названию.
+  rpc ListMeetingTypes(ListMeetingTypesRequest) returns (ListMeetingTypesResponse) {
+    option (google.api.http) = {get: "/api/meeting-types"};
+  }
+}
+
+message ListMeetingTypesRequest {}
+
+message ListMeetingTypesResponse {
+  repeated MeetingType meeting_types = 1;
+}
+
+// MeetingType — тип встречи, которую предлагает Владелец.
+message MeetingType {
+  // Внутренний идентификатор (UUID).
+  string id = 1;
+  // Слаг для публичной ссылки.
+  string slug = 2;
+  string name = 3;
+  string description = 4;
+  // Длительность в минутах.
+  int32 duration_minutes = 5;
+}

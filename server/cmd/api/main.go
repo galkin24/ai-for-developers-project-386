@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/app"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
 )
 
 func main() {
@@ -32,12 +33,17 @@ func run(ctx context.Context) error {
 	grpcPort := envOr("GRPC_PORT", "9090")
 	httpPort := envOr("HTTP_PORT", "8080")
 
+	store, err := catalog.SeedStore()
+	if err != nil {
+		return fmt.Errorf("seed catalog: %w", err)
+	}
+
 	lis, err := net.Listen("tcp", ":"+grpcPort)
 	if err != nil {
 		return fmt.Errorf("listen grpc: %w", err)
 	}
 
-	grpcServer := app.NewGRPCServer()
+	grpcServer := app.NewGRPCServer(store)
 
 	conn, err := grpc.NewClient(
 		net.JoinHostPort("127.0.0.1", grpcPort),

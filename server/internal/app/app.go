@@ -9,14 +9,17 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
 
+	calendarv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1"
 	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
 )
 
 // NewGRPCServer возвращает gRPC-сервер со всеми сервисами приложения.
-func NewGRPCServer() *grpc.Server {
+func NewGRPCServer(store *catalog.Store) *grpc.Server {
 	server := grpc.NewServer()
 	healthv1.RegisterHealthServiceServer(server, health.New())
+	calendarv1.RegisterCatalogServiceServer(server, catalog.NewService(store))
 	return server
 }
 
@@ -25,6 +28,9 @@ func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error
 	mux := runtime.NewServeMux()
 	if err := healthv1.RegisterHealthServiceHandler(ctx, mux, conn); err != nil {
 		return nil, fmt.Errorf("register health gateway: %w", err)
+	}
+	if err := calendarv1.RegisterCatalogServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register catalog gateway: %w", err)
 	}
 	return mux, nil
 }

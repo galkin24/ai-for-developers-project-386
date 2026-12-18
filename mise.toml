@@ -40,13 +40,13 @@ run = "pnpm exec openapi-ts"
 
 [tasks."proto:build"]
 description = "Сгенерировать Go-код gRPC и http-gateway из proto"
-run = "buf generate --path proto/health"
+run = "buf generate --path proto/health --path proto/calendar"
 
 [tasks."check:proto"]
 description = "Проверить protobuf-контракт"
 run = [
-  "buf lint --path proto/health",
-  "buf format --diff --exit-code --path proto/health",
+  "buf lint --path proto/health --path proto/calendar",
+  "buf format --diff --exit-code --path proto/health --path proto/calendar",
 ]
 
 [tasks."check:generated"]
