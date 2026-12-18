@@ -1,6 +1,7 @@
 # Редакторы и IDE
 .idea/
 .vscode/
+tmp/
 *.iml
 *.swp
 *~
