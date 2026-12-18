@@ -77,10 +77,18 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+var testOwner = catalog.Owner{Name: "Анна Смирнова", Bio: "Консультирую по Go"}
+
 func newStore(t *testing.T, types ...catalog.MeetingType) *catalog.Store {
 	t.Helper()
 
-	store, err := catalog.NewStore(types)
+	return newStoreWithOwner(t, testOwner, types...)
+}
+
+func newStoreWithOwner(t *testing.T, owner catalog.Owner, types ...catalog.MeetingType) *catalog.Store {
+	t.Helper()
+
+	store, err := catalog.NewStore(owner, types)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -125,6 +133,28 @@ func TestListMeetingTypesEmpty(t *testing.T) {
 		t.Fatalf("status = %d, want 200; body = %s", status, body)
 	}
 	assertJSONEqual(t, body, `{"meetingTypes":[]}`)
+}
+
+func TestGetOwner(t *testing.T) {
+	base := startAPI(t, newStore(t))
+
+	status, body := get(t, base+"/api/owner")
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %s", status, body)
+	}
+	assertJSONEqual(t, body, `{"name":"Анна Смирнова","bio":"Консультирую по Go"}`)
+}
+
+func TestGetOwnerWithoutBio(t *testing.T) {
+	base := startAPI(t, newStoreWithOwner(t, catalog.Owner{Name: "Анна Смирнова"}))
+
+	status, body := get(t, base+"/api/owner")
+
+	if status != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %s", status, body)
+	}
+	assertJSONEqual(t, body, `{"name":"Анна Смирнова"}`)
 }
 
 func assertJSONEqual(t *testing.T, got, want string) {

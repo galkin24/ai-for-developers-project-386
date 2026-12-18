@@ -50,6 +50,20 @@ export type MeetingTypeList = {
     meetingTypes: Array<MeetingType>;
 };
 
+/**
+ * Профиль Владельца, к которому записываются Гости
+ */
+export type Owner = {
+    /**
+     * Имя
+     */
+    name: string;
+    /**
+     * Короткое описание; отсутствует, если Владелец его не задал
+     */
+    bio?: string;
+};
+
 export type ApiGetHealthData = {
     body?: never;
     path?: never;
@@ -81,3 +95,19 @@ export type ApiListMeetingTypesResponses = {
 };
 
 export type ApiListMeetingTypesResponse = ApiListMeetingTypesResponses[keyof ApiListMeetingTypesResponses];
+
+export type ApiGetOwnerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/owner';
+};
+
+export type ApiGetOwnerResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Owner;
+};
+
+export type ApiGetOwnerResponse = ApiGetOwnerResponses[keyof ApiGetOwnerResponses];

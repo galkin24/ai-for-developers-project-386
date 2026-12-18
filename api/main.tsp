@@ -23,6 +23,20 @@ namespace Api {
   @get
   @route("/meeting-types")
   op listMeetingTypes(): MeetingTypeList;
+
+  @summary("Профиль Владельца")
+  @get
+  @route("/owner")
+  op getOwner(): Owner;
+}
+
+@doc("Профиль Владельца, к которому записываются Гости")
+model Owner {
+  @doc("Имя")
+  name: string;
+
+  @doc("Короткое описание; отсутствует, если Владелец его не задал")
+  bio?: string;
 }
 
 @doc("Ответ проверки работоспособности")

@@ -20,6 +20,7 @@ func NewGRPCServer(store *catalog.Store) *grpc.Server {
 	server := grpc.NewServer()
 	healthv1.RegisterHealthServiceServer(server, health.New())
 	calendarv1.RegisterCatalogServiceServer(server, catalog.NewService(store))
+	calendarv1.RegisterOwnerServiceServer(server, catalog.NewOwnerService(store))
 	return server
 }
 
@@ -31,6 +32,9 @@ func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error
 	}
 	if err := calendarv1.RegisterCatalogServiceHandler(ctx, mux, conn); err != nil {
 		return nil, fmt.Errorf("register catalog gateway: %w", err)
+	}
+	if err := calendarv1.RegisterOwnerServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register owner gateway: %w", err)
 	}
 	return mux, nil
 }

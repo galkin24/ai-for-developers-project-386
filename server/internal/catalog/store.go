@@ -1,12 +1,24 @@
-// Package catalog хранит Каталог Типов встреч Владельца.
+// Package catalog хранит то, что Гость видит до записи: профиль Владельца и Каталог Типов встреч.
 package catalog
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 )
+
+// ErrEmptyOwnerName означает, что у Владельца не задано имя.
+var ErrEmptyOwnerName = errors.New("у владельца должно быть имя")
+
+// Owner — профиль Владельца, к которому записываются Гости.
+type Owner struct {
+	Name string
+	// Bio — короткое описание; пустая строка значит, что описания нет.
+	Bio string
+}
 
 // MeetingType — Тип встречи, которую предлагает Владелец.
 type MeetingType struct {
@@ -19,14 +31,19 @@ type MeetingType struct {
 	DurationMinutes int32
 }
 
-// Store — хранилище Каталога в памяти процесса.
+// Store — хранилище профиля Владельца и Каталога в памяти процесса.
 type Store struct {
 	mu           sync.RWMutex
+	owner        Owner
 	meetingTypes []MeetingType
 }
 
-// NewStore создаёт хранилище и проверяет Слаги: формат и уникальность.
-func NewStore(meetingTypes []MeetingType) (*Store, error) {
+// NewStore создаёт хранилище и проверяет данные: имя Владельца, формат и уникальность Слагов.
+func NewStore(owner Owner, meetingTypes []MeetingType) (*Store, error) {
+	if strings.TrimSpace(owner.Name) == "" {
+		return nil, ErrEmptyOwnerName
+	}
+
 	seen := make(map[string]struct{}, len(meetingTypes))
 	for _, mt := range meetingTypes {
 		if err := ValidateSlug(mt.Slug); err != nil {
@@ -38,7 +55,15 @@ func NewStore(meetingTypes []MeetingType) (*Store, error) {
 		seen[mt.Slug] = struct{}{}
 	}
 
-	return &Store{meetingTypes: slices.Clone(meetingTypes)}, nil
+	return &Store{owner: owner, meetingTypes: slices.Clone(meetingTypes)}, nil
+}
+
+// Owner возвращает профиль Владельца.
+func (s *Store) Owner() Owner {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	return s.owner
 }
 
 // MeetingTypes возвращает Каталог по длительности по возрастанию, при равной длительности — по названию.

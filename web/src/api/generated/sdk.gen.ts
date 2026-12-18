@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiGetHealthData, ApiGetHealthResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
+import type { ApiGetHealthData, ApiGetHealthResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,3 +29,8 @@ export const apiGetHealth = <ThrowOnError extends boolean = false>(options?: Opt
  * Все типы встреч Владельца: по длительности по возрастанию, при равной длительности — по названию.
  */
 export const apiListMeetingTypes = <ThrowOnError extends boolean = false>(options?: Options<ApiListMeetingTypesData, ThrowOnError>): RequestResult<ApiListMeetingTypesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ApiListMeetingTypesResponses, unknown, ThrowOnError>({ url: '/api/meeting-types', ...options });
+
+/**
+ * Профиль Владельца
+ */
+export const apiGetOwner = <ThrowOnError extends boolean = false>(options?: Options<ApiGetOwnerData, ThrowOnError>): RequestResult<ApiGetOwnerResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ApiGetOwnerResponses, unknown, ThrowOnError>({ url: '/api/owner', ...options });

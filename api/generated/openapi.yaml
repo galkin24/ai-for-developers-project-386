@@ -30,6 +30,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingTypeList'
+  /api/owner:
+    get:
+      operationId: Api_getOwner
+      summary: Профиль Владельца
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Owner'
 components:
   schemas:
     HealthResponse:
@@ -85,6 +97,18 @@ components:
             $ref: '#/components/schemas/MeetingType'
           description: Типы встреч по длительности по возрастанию, при равной длительности — по названию
       description: Каталог типов встреч
+    Owner:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: Имя
+        bio:
+          type: string
+          description: Короткое описание; отсутствует, если Владелец его не задал
+      description: Профиль Владельца, к которому записываются Гости
 servers:
   - url: http://localhost:8080
     description: Локальный сервер

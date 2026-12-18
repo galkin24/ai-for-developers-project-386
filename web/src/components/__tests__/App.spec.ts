@@ -2,16 +2,26 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 
-import { apiListMeetingTypes, type MeetingType } from "@/api/generated";
+import { apiGetOwner, apiListMeetingTypes, type MeetingType, type Owner } from "@/api/generated";
 
 import App from "../../App.vue";
 import { createAppRouter } from "../../router";
 
 vi.mock("@/api/generated", () => ({
+  apiGetOwner: vi.fn(),
   apiListMeetingTypes: vi.fn(),
 }));
 
 type ListResult = Awaited<ReturnType<typeof apiListMeetingTypes>>;
+type OwnerResult = Awaited<ReturnType<typeof apiGetOwner>>;
+
+function ownerOk(owner: Owner): OwnerResult {
+  return { data: owner, error: undefined } as OwnerResult;
+}
+
+function ownerFailed(): OwnerResult {
+  return { data: undefined, error: "Internal Server Error" } as OwnerResult;
+}
 
 const meetingTypes: MeetingType[] = [
   {
@@ -55,6 +65,10 @@ async function mountAt(path: string) {
 
 beforeEach(() => {
   vi.mocked(apiListMeetingTypes).mockReset();
+  vi.mocked(apiGetOwner).mockReset();
+  vi.mocked(apiGetOwner).mockResolvedValue(
+    ownerOk({ name: "Анна Смирнова", bio: "Консультирую по Go" }),
+  );
 });
 
 describe("Каталог на главной", () => {
@@ -117,5 +131,47 @@ describe("Каталог на главной", () => {
     const { wrapper } = await mountAt("/");
 
     expect(wrapper.get('[data-testid="catalog-empty"]').text()).toBe("Типов встреч пока нет");
+  });
+});
+
+describe("Профиль Владельца на главной", () => {
+  beforeEach(() => {
+    vi.mocked(apiListMeetingTypes).mockResolvedValue(listOk(meetingTypes));
+  });
+
+  it("показывает имя, описание и инициалы Владельца", async () => {
+    const { wrapper } = await mountAt("/");
+
+    const header = wrapper.get('[data-testid="owner"]');
+    expect(header.get("h1").text()).toBe("Анна Смирнова");
+    expect(header.text()).toContain("Консультирую по Go");
+    expect(header.get('[data-testid="owner-initials"]').text()).toBe("АС");
+  });
+
+  it("без описания показывает только имя", async () => {
+    vi.mocked(apiGetOwner).mockResolvedValue(ownerOk({ name: "Анна Смирнова" }));
+
+    const { wrapper } = await mountAt("/");
+
+    expect(wrapper.get("h1").text()).toBe("Анна Смирнова");
+    expect(wrapper.find('[data-testid="owner-bio"]').exists()).toBe(false);
+  });
+
+  it("если профиль не загрузился, показывает «Календарь звонков», а каталог работает", async () => {
+    vi.mocked(apiGetOwner).mockResolvedValue(ownerFailed());
+
+    const { wrapper } = await mountAt("/");
+
+    expect(wrapper.get("h1").text()).toBe("Календарь звонков");
+    expect(wrapper.find('[data-testid="owner"]').exists()).toBe(false);
+    expect(wrapper.findAll('[data-testid="meeting-type"]')).toHaveLength(3);
+  });
+
+  it("если запрос профиля упал с исключением, тоже показывает «Календарь звонков»", async () => {
+    vi.mocked(apiGetOwner).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    const { wrapper } = await mountAt("/");
+
+    expect(wrapper.get("h1").text()).toBe("Календарь звонков");
   });
 });
