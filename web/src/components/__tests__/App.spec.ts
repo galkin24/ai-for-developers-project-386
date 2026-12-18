@@ -175,3 +175,38 @@ describe("Профиль Владельца на главной", () => {
     expect(wrapper.get("h1").text()).toBe("Календарь звонков");
   });
 });
+
+describe("Переход к записи по Слагу", () => {
+  beforeEach(() => {
+    vi.mocked(apiListMeetingTypes).mockResolvedValue(listOk(meetingTypes));
+  });
+
+  it("карточка типа встречи — ссылка на /book/<слаг>", async () => {
+    const { wrapper, router } = await mountAt("/");
+
+    const link = wrapper.findAll('[data-testid="meeting-type"]')[1]!.get("a");
+    expect(link.attributes("href")).toBe("/book/razbor-proekta");
+
+    await link.trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/book/razbor-proekta");
+    expect(wrapper.get('[data-testid="booking-stub"]').text()).toContain(
+      "Календарь скоро появится",
+    );
+  });
+
+  it("страница записи открывается напрямую и ведёт назад в каталог", async () => {
+    const { wrapper, router } = await mountAt("/book/konsultaciya");
+
+    expect(wrapper.get('[data-testid="booking-stub"]').text()).toContain(
+      "Календарь скоро появится",
+    );
+
+    await wrapper.get('a[href="/"]').trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe("/");
+    expect(wrapper.findAll('[data-testid="meeting-type"]')).toHaveLength(3);
+  });
+});

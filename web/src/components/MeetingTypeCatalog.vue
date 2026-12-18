@@ -55,18 +55,27 @@ onMounted(load);
     </p>
 
     <ul v-else class="grid gap-3">
-      <li v-for="meetingType in state.meetingTypes" :key="meetingType.id">
-        <Card data-testid="meeting-type">
-          <CardHeader class="flex items-baseline justify-between gap-4">
-            <h3 class="font-medium">{{ meetingType.name }}</h3>
-            <span data-testid="duration" class="text-muted-foreground shrink-0 text-sm">
-              {{ formatDuration(meetingType.durationMinutes) }}
-            </span>
-          </CardHeader>
-          <CardContent v-if="meetingType.description" class="text-muted-foreground">
-            {{ meetingType.description }}
-          </CardContent>
-        </Card>
+      <li
+        v-for="meetingType in state.meetingTypes"
+        :key="meetingType.id"
+        data-testid="meeting-type"
+      >
+        <RouterLink
+          :to="{ name: 'booking', params: { slug: meetingType.slug } }"
+          class="focus-visible:ring-ring/50 block rounded-xl outline-none focus-visible:ring-3"
+        >
+          <Card class="hover:bg-muted/50 transition-colors">
+            <CardHeader class="flex items-baseline justify-between gap-4">
+              <h3 class="font-medium">{{ meetingType.name }}</h3>
+              <span data-testid="duration" class="text-muted-foreground shrink-0 text-sm">
+                {{ formatDuration(meetingType.durationMinutes) }}
+              </span>
+            </CardHeader>
+            <CardContent v-if="meetingType.description" class="text-muted-foreground">
+              {{ meetingType.description }}
+            </CardContent>
+          </Card>
+        </RouterLink>
       </li>
     </ul>
   </section>
