@@ -30,4 +30,21 @@ mise run fix                      # автоисправление формат�
 - Не редактируй сгенерированные файлы руками: `api/generated`, `web/src/api/generated`, `server/gen`. Перегенерируй их через `mise run api:build`, `mise run sdk:build`, `mise run proto:build`.
 - Не отключай правила линтеров, чтобы прошел билд. Исключение — узкое (путь и правило), с причиной и решением человека.
 - Версии инструментов меняются только в `mise.toml` (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
+- Скиллы из `.claude/skills` (набор mattpocock/skills) не правь руками: обновляй через `npx skills@latest update`, версии фиксирует `skills-lock.json`.
 - Коммиты — по [Conventional Commits](https://www.conventionalcommits.org/ru/v1.0.0/): `<type>(<scope>): <описание>`, типы `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`.
+
+## Agent skills
+
+Установлен набор [mattpocock/skills](https://github.com/mattpocock/skills) (`.claude/skills`). Цикл: задача → спецификация (`/to-spec`) → тикеты (`/to-tickets`) → реализация (`/implement-spec`).
+
+### Issue tracker
+
+GitHub Issues репозитория `galkin24/ai-for-developers-project-386`, работа через `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Метки по умолчанию: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: словарь в `GLOSSARY.md`, решения в `docs/adr/` (создаются по мере появления). See `docs/agents/domain.md`.
