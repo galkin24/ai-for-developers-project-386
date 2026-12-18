@@ -32,6 +32,7 @@ mise run fix                      # автоисправление формат�
 - Версии инструментов меняются только в `mise.toml` (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
 - Скиллы из `.claude/skills` (набор mattpocock/skills) не правь руками: обновляй через `npx skills@latest update`, версии фиксирует `skills-lock.json`.
 - Коммиты — по [Conventional Commits](https://www.conventionalcommits.org/ru/v1.0.0/): `<type>(<scope>): <описание>`, типы `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`.
+- Коммит реализации ссылается на тикет, который он закрывает: номер в скобках в конце описания, например `feat(web): запись на свободный слот (#28)`. Коммиты без тикета (служебные правки) номер не указывают.
 
 ## Agent skills
 
