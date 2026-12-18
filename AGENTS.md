@@ -1,6 +1,33 @@
 # Правила для ИИ-агентов
 
-- Перед завершением изменения запусти `mise run check` и добейся зелёного результата. CI запускает ту же команду.
+Сервис бронирования звонков. Сценарий, стек и API описаны в [README.md](README.md).
+
+## Устройство
+
+```text
+api/    TypeSpec-контракт (main.tsp) → OpenAPI (api/generated)
+proto/  protobuf-контракт gRPC и http-gateway
+server/ Go: gRPC + REST через grpc-gateway (cmd/api, internal/*, gen/)
+web/    Vue 3 + Vite, SDK из OpenAPI в web/src/api/generated
+```
+
+## Команды
+
+```bash
+mise install && mise run install  # инструменты и зависимости
+mise run server                   # бэкенд: REST :8080, gRPC :9090
+mise run web                      # фронтенд :5173, /api проксируется на бэкенд
+mise run check:server             # Go: golangci-lint, gofmt, go test
+mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, сборка
+mise run check                    # все проверки (это же запускает CI)
+mise run smoke                    # дымовой тест запущенного сервиса
+mise run fix                      # автоисправление форматирования и линтеров
+```
+
+## Правила
+
+- Перед завершением изменения запусти `mise run check` и добейся зелёного результата.
 - Не редактируй сгенерированные файлы руками: `api/generated`, `web/src/api/generated`, `server/gen`. Перегенерируй их через `mise run api:build`, `mise run sdk:build`, `mise run proto:build`.
 - Не отключай правила линтеров, чтобы прошел билд. Исключение — узкое (путь и правило), с причиной и решением человека.
 - Версии инструментов меняются только в `mise.toml` (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
+- Коммиты — по [Conventional Commits](https://www.conventionalcommits.org/ru/v1.0.0/): `<type>(<scope>): <описание>`, типы `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`.
