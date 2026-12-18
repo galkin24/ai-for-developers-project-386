@@ -191,7 +191,7 @@ describe("Переход к записи по Слагу", () => {
     await flushPromises();
 
     expect(router.currentRoute.value.fullPath).toBe("/book/razbor-proekta");
-    expect(wrapper.get('[data-testid="booking-stub"]').text()).toContain(
+    expect(wrapper.get('[data-testid="calendar-stub"]').text()).toContain(
       "Календарь скоро появится",
     );
   });
@@ -199,7 +199,7 @@ describe("Переход к записи по Слагу", () => {
   it("страница записи открывается напрямую и ведёт назад в каталог", async () => {
     const { wrapper, router } = await mountAt("/book/konsultaciya");
 
-    expect(wrapper.get('[data-testid="booking-stub"]').text()).toContain(
+    expect(wrapper.get('[data-testid="calendar-stub"]').text()).toContain(
       "Календарь скоро появится",
     );
 

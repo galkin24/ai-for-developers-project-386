@@ -1,11 +1,5 @@
 package catalog
 
-// seedOwner — начальный профиль Владельца, пока его нельзя менять в админке.
-var seedOwner = Owner{
-	Name: "Мария Иванова",
-	Bio:  "Разработчик. Помогаю с архитектурой, кодом и карьерой в IT.",
-}
-
 // seedMeetingTypes — начальные Типы встреч, пока Владелец не может менять их в админке.
 // UUID и Слаги постоянные, чтобы ссылки /book/{slug} переживали перезапуск сервера.
 var seedMeetingTypes = []MeetingType{
@@ -34,5 +28,5 @@ var seedMeetingTypes = []MeetingType{
 
 // SeedStore создаёт хранилище с начальными данными.
 func SeedStore() (*Store, error) {
-	return NewStore(seedOwner, seedMeetingTypes)
+	return NewStore(seedMeetingTypes)
 }

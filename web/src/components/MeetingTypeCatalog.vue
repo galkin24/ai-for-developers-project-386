@@ -61,7 +61,7 @@ onMounted(load);
         data-testid="meeting-type"
       >
         <RouterLink
-          :to="{ name: 'booking', params: { slug: meetingType.slug } }"
+          :to="{ name: 'calendar', params: { slug: meetingType.slug } }"
           class="focus-visible:ring-ring/50 block rounded-xl outline-none focus-visible:ring-3"
         >
           <Card class="hover:bg-muted/50 transition-colors">

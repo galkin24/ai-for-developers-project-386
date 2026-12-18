@@ -6,7 +6,7 @@ import (
 	calendarv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1"
 )
 
-// Service отдаёт Каталог по gRPC.
+// Service отдаёт Каталог Типов встреч по gRPC.
 type Service struct {
 	calendarv1.UnimplementedCatalogServiceServer
 

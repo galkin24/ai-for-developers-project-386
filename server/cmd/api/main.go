@@ -17,6 +17,7 @@ import (
 
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/app"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/owner"
 )
 
 func main() {
@@ -33,9 +34,13 @@ func run(ctx context.Context) error {
 	grpcPort := envOr("GRPC_PORT", "9090")
 	httpPort := envOr("HTTP_PORT", "8080")
 
-	store, err := catalog.SeedStore()
+	catalogStore, err := catalog.SeedStore()
 	if err != nil {
 		return fmt.Errorf("seed catalog: %w", err)
+	}
+	ownerService, err := owner.NewService(owner.Seed)
+	if err != nil {
+		return fmt.Errorf("seed owner: %w", err)
 	}
 
 	lis, err := net.Listen("tcp", ":"+grpcPort)
@@ -43,7 +48,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("listen grpc: %w", err)
 	}
 
-	grpcServer := app.NewGRPCServer(store)
+	grpcServer := app.NewGRPCServer(catalogStore, ownerService)
 
 	conn, err := grpc.NewClient(
 		net.JoinHostPort("127.0.0.1", grpcPort),

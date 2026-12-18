@@ -1,6 +1,6 @@
 import { createRouter, type RouterHistory } from "vue-router";
 
-import BookingPage from "@/pages/BookingPage.vue";
+import CalendarPage from "@/pages/CalendarPage.vue";
 import HomePage from "@/pages/HomePage.vue";
 
 export function createAppRouter(history: RouterHistory) {
@@ -8,7 +8,7 @@ export function createAppRouter(history: RouterHistory) {
     history,
     routes: [
       { path: "/", name: "home", component: HomePage },
-      { path: "/book/:slug", name: "booking", component: BookingPage },
+      { path: "/book/:slug", name: "calendar", component: CalendarPage },
     ],
   });
 }
