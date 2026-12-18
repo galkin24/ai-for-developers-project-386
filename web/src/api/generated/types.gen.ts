@@ -14,6 +14,56 @@ export type HealthResponse = {
     status: 'ok';
 };
 
+/**
+ * Тип встречи, которую предлагает Владелец
+ */
+export type MeetingType = {
+    /**
+     * Внутренний идентификатор
+     */
+    id: string;
+    /**
+     * Слаг для публичной ссылки /book/{slug}: a-z, 0-9 и одиночные дефисы, уникален среди типов встреч
+     */
+    slug: string;
+    /**
+     * Название
+     */
+    name: string;
+    /**
+     * Описание
+     */
+    description: string;
+    /**
+     * Длительность в минутах
+     */
+    durationMinutes: number;
+};
+
+/**
+ * Каталог типов встреч
+ */
+export type MeetingTypeList = {
+    /**
+     * Типы встреч по длительности по возрастанию, при равной длительности — по названию
+     */
+    meetingTypes: Array<MeetingType>;
+};
+
+/**
+ * Профиль Владельца, к которому записываются Гости
+ */
+export type Owner = {
+    /**
+     * Имя
+     */
+    name: string;
+    /**
+     * Короткое описание; отсутствует, если Владелец его не задал
+     */
+    bio?: string;
+};
+
 export type ApiGetHealthData = {
     body?: never;
     path?: never;
@@ -29,3 +79,35 @@ export type ApiGetHealthResponses = {
 };
 
 export type ApiGetHealthResponse = ApiGetHealthResponses[keyof ApiGetHealthResponses];
+
+export type ApiListMeetingTypesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/meeting-types';
+};
+
+export type ApiListMeetingTypesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: MeetingTypeList;
+};
+
+export type ApiListMeetingTypesResponse = ApiListMeetingTypesResponses[keyof ApiListMeetingTypesResponses];
+
+export type ApiGetOwnerData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/owner';
+};
+
+export type ApiGetOwnerResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Owner;
+};
+
+export type ApiGetOwnerResponse = ApiGetOwnerResponses[keyof ApiGetOwnerResponses];

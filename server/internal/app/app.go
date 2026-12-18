@@ -1,0 +1,41 @@
+// Package app собирает gRPC-сервисы и REST-gateway в одно приложение.
+package app
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"google.golang.org/grpc"
+
+	calendarv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1"
+	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/owner"
+)
+
+// NewGRPCServer возвращает gRPC-сервер со всеми сервисами приложения.
+func NewGRPCServer(catalogStore *catalog.Store, ownerService *owner.Service) *grpc.Server {
+	server := grpc.NewServer()
+	healthv1.RegisterHealthServiceServer(server, health.New())
+	calendarv1.RegisterCatalogServiceServer(server, catalog.NewService(catalogStore))
+	calendarv1.RegisterOwnerServiceServer(server, ownerService)
+	return server
+}
+
+// NewGateway возвращает REST-обработчик, который проксирует запросы в gRPC через conn.
+func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error) {
+	mux := runtime.NewServeMux()
+	if err := healthv1.RegisterHealthServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register health gateway: %w", err)
+	}
+	if err := calendarv1.RegisterCatalogServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register catalog gateway: %w", err)
+	}
+	if err := calendarv1.RegisterOwnerServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register owner gateway: %w", err)
+	}
+	return mux, nil
+}
