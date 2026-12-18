@@ -12,12 +12,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
-	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/app"
 )
 
 func main() {
@@ -39,8 +37,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("listen grpc: %w", err)
 	}
 
-	grpcServer := grpc.NewServer()
-	healthv1.RegisterHealthServiceServer(grpcServer, health.New())
+	grpcServer := app.NewGRPCServer()
 
 	conn, err := grpc.NewClient(
 		net.JoinHostPort("127.0.0.1", grpcPort),
@@ -51,14 +48,14 @@ func run(ctx context.Context) error {
 	}
 	defer func() { _ = conn.Close() }()
 
-	mux := runtime.NewServeMux()
-	if err := healthv1.RegisterHealthServiceHandler(ctx, mux, conn); err != nil {
-		return fmt.Errorf("register gateway: %w", err)
+	handler, err := app.NewGateway(ctx, conn)
+	if err != nil {
+		return err
 	}
 
 	httpServer := &http.Server{
 		Addr:              ":" + httpPort,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

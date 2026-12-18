@@ -1,0 +1,30 @@
+// Package app собирает gRPC-сервисы и REST-gateway в одно приложение.
+package app
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	"google.golang.org/grpc"
+
+	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
+)
+
+// NewGRPCServer возвращает gRPC-сервер со всеми сервисами приложения.
+func NewGRPCServer() *grpc.Server {
+	server := grpc.NewServer()
+	healthv1.RegisterHealthServiceServer(server, health.New())
+	return server
+}
+
+// NewGateway возвращает REST-обработчик, который проксирует запросы в gRPC через conn.
+func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error) {
+	mux := runtime.NewServeMux()
+	if err := healthv1.RegisterHealthServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register health gateway: %w", err)
+	}
+	return mux, nil
+}
