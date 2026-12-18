@@ -79,7 +79,7 @@ curl http://localhost:8080/api/health
 # {"status":"ok"}
 
 curl http://localhost:8080/api/owner
-# {"name":"Мария Иванова","bio":"…"}
+# {"name":"Галкин Алексей","bio":"…"}
 
 curl http://localhost:8080/api/meeting-types
 # {"meetingTypes":[{"id":"…","slug":"znakomstvo","name":"Знакомство","description":"…","durationMinutes":15}, …]}
