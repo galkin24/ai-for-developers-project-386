@@ -1,7 +1,10 @@
 # Образ сервиса: только Go-бэкенд (REST :8080, gRPC :9090), фронтенд в образ не входит.
-# Версия Go совпадает с mise.toml; образы закреплены по digest.
+# Версия Go задаётся только в mise.toml и передаётся при сборке (без неё сборка падает):
+#   docker build --build-arg GO_VERSION="$(mise current go)" .
+# Runtime-образ закреплён по digest.
 
-FROM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS build
+ARG GO_VERSION=set-by-build-arg-from-mise-toml
+FROM golang:${GO_VERSION}-trixie AS build
 WORKDIR /src
 COPY server/go.mod server/go.sum ./
 RUN go mod download

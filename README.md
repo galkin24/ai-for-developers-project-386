@@ -79,10 +79,10 @@ mise run web      # фронтенд: :5173, /api проксируется на 
 
 ## Запуск в Docker
 
-Образ содержит только Go-сервис (REST и gRPC), фронтенд в него не входит.
+Образ содержит только Go-сервис (REST и gRPC), фронтенд в него не входит. Версия Go берётся из `mise.toml` через `--build-arg GO_VERSION`.
 
 ```bash
-docker build -t calendar .
+docker build --build-arg GO_VERSION="$(mise current go)" -t calendar .
 docker run --rm -p 8080:8080 -p 9090:9090 calendar
 ```
 

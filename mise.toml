@@ -139,7 +139,7 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 image="calendar-smoke:local"
-docker build --tag "$image" .
+docker build --build-arg GO_VERSION="$(mise current go)" --tag "$image" .
 container="$(docker run --detach --rm --publish 127.0.0.1::8080 "$image")"
 trap 'docker logs "$container" || true; docker stop "$container" >/dev/null || true' EXIT
 base="http://$(docker port "$container" 8080/tcp | head -n 1)"
