@@ -94,6 +94,24 @@ run = [
   """,
 ]
 
+[tasks."check:docker"]
+description = "Проверить, что версии Go, Node.js и pnpm по умолчанию в Dockerfile равны версиям из mise.toml"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+status=0
+for pair in GO_VERSION:go NODE_VERSION:node PNPM_VERSION:pnpm; do
+  arg="${pair%%:*}" tool="${pair#*:}"
+  want="$(mise current "$tool")"
+  got="$(sed -n "s/^ARG $arg=//p" Dockerfile)"
+  if [ "$got" != "$want" ]; then
+    echo "Dockerfile: ARG $arg=${got:-<нет>}, а в mise.toml $tool = $want — обновите Dockerfile" >&2
+    status=1
+  fi
+done
+exit "$status"
+'''
+
 [tasks."check:web"]
 description = "Линтеры, форматирование, типы, тесты и сборка фронтенда"
 dir = "web"
@@ -120,6 +138,7 @@ run = [
   "mise run install",
   "mise run check:proto",
   "mise run check:release",
+  "mise run check:docker",
   "mise run check:generated",
   "mise run check:web",
   "mise run check:server",
@@ -140,21 +159,23 @@ run = [
 ]
 
 [tasks.smoke]
-description = "Дымовой тест: собрать Docker-образ, поднять контейнер и прогнать Hurl-сценарии из smoke/"
+description = "Дымовой тест: собрать Docker-образ как хостинг (docker build . без аргументов), поднять контейнер с PORT и прогнать Hurl-сценарии из smoke/"
 shell = "bash -c"
 run = '''
 set -euo pipefail
 image="calendar-smoke:local"
-docker build --build-arg GO_VERSION="$(mise current go)" --tag "$image" .
-container="$(docker run --detach --rm "$image")"
+# Порт не 8080: сервис должен слушать порт из PORT, как на хостинге
+port=10000
+docker build --tag "$image" .
+container="$(docker run --detach --rm --env PORT="$port" "$image")"
 trap 'docker logs "$container" || true; docker stop "$container" >/dev/null || true' EXIT
 echo "smoke: контейнер $container"
-# Hurl живёт в сетевом пространстве контейнера сервиса и ходит на localhost:8080
+# Hurl живёт в сетевом пространстве контейнера сервиса и ходит на localhost:$port
 hurl() {
   docker run --rm --network "container:$container" \
     --volume "$PWD/smoke:/smoke:ro" --workdir / \
     "ghcr.io/orange-opensource/hurl:$HURL_VERSION" \
-    --variable base=http://localhost:8080 "$@"
+    --variable base="http://localhost:$port" "$@"
 }
 hurl --retry 50 --retry-interval 200 smoke/health.hurl >/dev/null
 hurl --test smoke/*.hurl

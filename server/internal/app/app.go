@@ -4,6 +4,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"net/http"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -61,4 +62,16 @@ func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error
 		return nil, fmt.Errorf("register booking gateway: %w", err)
 	}
 	return mux, nil
+}
+
+// NewHandler возвращает HTTP-обработчик сервиса: /api/ уходит в gateway, остальное — собранный
+// фронтенд web. Если web равен nil, весь HTTP обслуживает gateway: сервер работает без фронтенда.
+func NewHandler(gateway http.Handler, web fs.FS) http.Handler {
+	if web == nil {
+		return gateway
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/api/", gateway)
+	mux.Handle("/", spaHandler(web))
+	return mux
 }

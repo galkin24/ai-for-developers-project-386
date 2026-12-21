@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -39,6 +40,8 @@ type Options struct {
 	Owner owner.Owner
 	// Now — «сейчас» сервера на старте теста. Нулевое значение — DefaultNow.
 	Now time.Time
+	// Web — собранный фронтенд (как web/dist). nil — сервер без фронтенда, только API.
+	Web fs.FS
 }
 
 // DefaultNow — «сейчас» сервера в тесте, если Options.Now не задан: понедельник 2026-12-21 10:00 по Москве.
@@ -99,7 +102,7 @@ func Start(t testing.TB, opts Options) *API {
 	if err != nil {
 		t.Fatalf("gateway: %v", err)
 	}
-	api := New(t, handler)
+	api := New(t, app.NewHandler(handler, opts.Web))
 	api.Clock = fakeClock
 	return api
 }
