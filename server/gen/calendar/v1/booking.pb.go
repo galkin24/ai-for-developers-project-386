@@ -282,6 +282,349 @@ func (x *Slot) GetAvailable() bool {
 	return false
 }
 
+type CreateBookingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID Типа встречи.
+	MeetingTypeId string `protobuf:"bytes,1,opt,name=meeting_type_id,json=meetingTypeId,proto3" json:"meeting_type_id,omitempty"`
+	// Начало Слота, RFC 3339 с любым смещением.
+	Start         string  `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	Name          string  `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Email         string  `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	Comment       *string `protobuf:"bytes,5,opt,name=comment,proto3,oneof" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBookingRequest) Reset() {
+	*x = CreateBookingRequest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBookingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBookingRequest) ProtoMessage() {}
+
+func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBookingRequest.ProtoReflect.Descriptor instead.
+func (*CreateBookingRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CreateBookingRequest) GetMeetingTypeId() string {
+	if x != nil {
+		return x.MeetingTypeId
+	}
+	return ""
+}
+
+func (x *CreateBookingRequest) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *CreateBookingRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateBookingRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *CreateBookingRequest) GetComment() string {
+	if x != nil && x.Comment != nil {
+		return *x.Comment
+	}
+	return ""
+}
+
+type CreateBookingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Booking       *Booking               `protobuf:"bytes,1,opt,name=booking,proto3" json:"booking,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateBookingResponse) Reset() {
+	*x = CreateBookingResponse{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateBookingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateBookingResponse) ProtoMessage() {}
+
+func (x *CreateBookingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateBookingResponse.ProtoReflect.Descriptor instead.
+func (*CreateBookingResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreateBookingResponse) GetBooking() *Booking {
+	if x != nil {
+		return x.Booking
+	}
+	return nil
+}
+
+// Booking — Запись: интервал [start, end), который Гость занял по Типу встречи.
+type Booking struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID Записи.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Снимок Типа встречи на момент Записи.
+	MeetingType *BookingMeetingType `protobuf:"bytes,2,opt,name=meeting_type,json=meetingType,proto3" json:"meeting_type,omitempty"`
+	// Начало, RFC 3339 со смещением +03:00.
+	Start string `protobuf:"bytes,3,opt,name=start,proto3" json:"start,omitempty"`
+	// Конец, RFC 3339 со смещением +03:00.
+	End   string `protobuf:"bytes,4,opt,name=end,proto3" json:"end,omitempty"`
+	Guest *Guest `protobuf:"bytes,5,opt,name=guest,proto3" json:"guest,omitempty"`
+	// Момент создания, RFC 3339 со смещением +03:00.
+	CreatedAt     string `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Booking) Reset() {
+	*x = Booking{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Booking) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Booking) ProtoMessage() {}
+
+func (x *Booking) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Booking.ProtoReflect.Descriptor instead.
+func (*Booking) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Booking) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Booking) GetMeetingType() *BookingMeetingType {
+	if x != nil {
+		return x.MeetingType
+	}
+	return nil
+}
+
+func (x *Booking) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *Booking) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+func (x *Booking) GetGuest() *Guest {
+	if x != nil {
+		return x.Guest
+	}
+	return nil
+}
+
+func (x *Booking) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+// BookingMeetingType — Тип встречи, каким он был в момент Записи.
+type BookingMeetingType struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description     string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	DurationMinutes int32                  `protobuf:"varint,4,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *BookingMeetingType) Reset() {
+	*x = BookingMeetingType{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BookingMeetingType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BookingMeetingType) ProtoMessage() {}
+
+func (x *BookingMeetingType) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BookingMeetingType.ProtoReflect.Descriptor instead.
+func (*BookingMeetingType) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *BookingMeetingType) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *BookingMeetingType) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *BookingMeetingType) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *BookingMeetingType) GetDurationMinutes() int32 {
+	if x != nil {
+		return x.DurationMinutes
+	}
+	return 0
+}
+
+// Guest — Гость в Записи.
+type Guest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Email string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	// Отсутствует, если Гость не оставил комментарий.
+	Comment       *string `protobuf:"bytes,3,opt,name=comment,proto3,oneof" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Guest) Reset() {
+	*x = Guest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Guest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Guest) ProtoMessage() {}
+
+func (x *Guest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Guest.ProtoReflect.Descriptor instead.
+func (*Guest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Guest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Guest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *Guest) GetComment() string {
+	if x != nil && x.Comment != nil {
+		return *x.Comment
+	}
+	return ""
+}
+
 var File_calendar_v1_booking_proto protoreflect.FileDescriptor
 
 const file_calendar_v1_booking_proto_rawDesc = "" +
@@ -300,9 +643,39 @@ const file_calendar_v1_booking_proto_rawDesc = "" +
 	"\x04Slot\x12\x14\n" +
 	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
 	"\x03end\x18\x02 \x01(\tR\x03end\x12\x1c\n" +
-	"\tavailable\x18\x03 \x01(\bR\tavailable2\x96\x01\n" +
+	"\tavailable\x18\x03 \x01(\bR\tavailable\"\xa9\x01\n" +
+	"\x14CreateBookingRequest\x12&\n" +
+	"\x0fmeeting_type_id\x18\x01 \x01(\tR\rmeetingTypeId\x12\x14\n" +
+	"\x05start\x18\x02 \x01(\tR\x05start\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
+	"\x05email\x18\x04 \x01(\tR\x05email\x12\x1d\n" +
+	"\acomment\x18\x05 \x01(\tH\x00R\acomment\x88\x01\x01B\n" +
+	"\n" +
+	"\b_comment\"G\n" +
+	"\x15CreateBookingResponse\x12.\n" +
+	"\abooking\x18\x01 \x01(\v2\x14.calendar.v1.BookingR\abooking\"\xce\x01\n" +
+	"\aBooking\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12B\n" +
+	"\fmeeting_type\x18\x02 \x01(\v2\x1f.calendar.v1.BookingMeetingTypeR\vmeetingType\x12\x14\n" +
+	"\x05start\x18\x03 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x04 \x01(\tR\x03end\x12(\n" +
+	"\x05guest\x18\x05 \x01(\v2\x12.calendar.v1.GuestR\x05guest\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\"\x85\x01\n" +
+	"\x12BookingMeetingType\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12)\n" +
+	"\x10duration_minutes\x18\x04 \x01(\x05R\x0fdurationMinutes\"\\\n" +
+	"\x05Guest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1d\n" +
+	"\acomment\x18\x03 \x01(\tH\x00R\acomment\x88\x01\x01B\n" +
+	"\n" +
+	"\b_comment2\x91\x02\n" +
 	"\x0eBookingService\x12\x83\x01\n" +
-	"\vGetCalendar\x12\x1f.calendar.v1.GetCalendarRequest\x1a .calendar.v1.GetCalendarResponse\"1\x82\xd3\xe4\x93\x02+b\bcalendar\x12\x1f/api/meeting-types/{slug}/slotsBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
+	"\vGetCalendar\x12\x1f.calendar.v1.GetCalendarRequest\x1a .calendar.v1.GetCalendarResponse\"1\x82\xd3\xe4\x93\x02+b\bcalendar\x12\x1f/api/meeting-types/{slug}/slots\x12y\n" +
+	"\rCreateBooking\x12!.calendar.v1.CreateBookingRequest\x1a\".calendar.v1.CreateBookingResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*b\abooking\"\r/api/bookingsBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
 
 var (
 	file_calendar_v1_booking_proto_rawDescOnce sync.Once
@@ -316,25 +689,35 @@ func file_calendar_v1_booking_proto_rawDescGZIP() []byte {
 	return file_calendar_v1_booking_proto_rawDescData
 }
 
-var file_calendar_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_calendar_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_calendar_v1_booking_proto_goTypes = []any{
-	(*GetCalendarRequest)(nil),  // 0: calendar.v1.GetCalendarRequest
-	(*GetCalendarResponse)(nil), // 1: calendar.v1.GetCalendarResponse
-	(*Calendar)(nil),            // 2: calendar.v1.Calendar
-	(*CalendarDay)(nil),         // 3: calendar.v1.CalendarDay
-	(*Slot)(nil),                // 4: calendar.v1.Slot
+	(*GetCalendarRequest)(nil),    // 0: calendar.v1.GetCalendarRequest
+	(*GetCalendarResponse)(nil),   // 1: calendar.v1.GetCalendarResponse
+	(*Calendar)(nil),              // 2: calendar.v1.Calendar
+	(*CalendarDay)(nil),           // 3: calendar.v1.CalendarDay
+	(*Slot)(nil),                  // 4: calendar.v1.Slot
+	(*CreateBookingRequest)(nil),  // 5: calendar.v1.CreateBookingRequest
+	(*CreateBookingResponse)(nil), // 6: calendar.v1.CreateBookingResponse
+	(*Booking)(nil),               // 7: calendar.v1.Booking
+	(*BookingMeetingType)(nil),    // 8: calendar.v1.BookingMeetingType
+	(*Guest)(nil),                 // 9: calendar.v1.Guest
 }
 var file_calendar_v1_booking_proto_depIdxs = []int32{
 	2, // 0: calendar.v1.GetCalendarResponse.calendar:type_name -> calendar.v1.Calendar
 	3, // 1: calendar.v1.Calendar.days:type_name -> calendar.v1.CalendarDay
 	4, // 2: calendar.v1.CalendarDay.slots:type_name -> calendar.v1.Slot
-	0, // 3: calendar.v1.BookingService.GetCalendar:input_type -> calendar.v1.GetCalendarRequest
-	1, // 4: calendar.v1.BookingService.GetCalendar:output_type -> calendar.v1.GetCalendarResponse
-	4, // [4:5] is the sub-list for method output_type
-	3, // [3:4] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	7, // 3: calendar.v1.CreateBookingResponse.booking:type_name -> calendar.v1.Booking
+	8, // 4: calendar.v1.Booking.meeting_type:type_name -> calendar.v1.BookingMeetingType
+	9, // 5: calendar.v1.Booking.guest:type_name -> calendar.v1.Guest
+	0, // 6: calendar.v1.BookingService.GetCalendar:input_type -> calendar.v1.GetCalendarRequest
+	5, // 7: calendar.v1.BookingService.CreateBooking:input_type -> calendar.v1.CreateBookingRequest
+	1, // 8: calendar.v1.BookingService.GetCalendar:output_type -> calendar.v1.GetCalendarResponse
+	6, // 9: calendar.v1.BookingService.CreateBooking:output_type -> calendar.v1.CreateBookingResponse
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_calendar_v1_booking_proto_init() }
@@ -342,13 +725,15 @@ func file_calendar_v1_booking_proto_init() {
 	if File_calendar_v1_booking_proto != nil {
 		return
 	}
+	file_calendar_v1_booking_proto_msgTypes[5].OneofWrappers = []any{}
+	file_calendar_v1_booking_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_calendar_v1_booking_proto_rawDesc), len(file_calendar_v1_booking_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

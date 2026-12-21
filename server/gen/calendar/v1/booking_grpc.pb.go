@@ -19,17 +19,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BookingService_GetCalendar_FullMethodName = "/calendar.v1.BookingService/GetCalendar"
+	BookingService_GetCalendar_FullMethodName   = "/calendar.v1.BookingService/GetCalendar"
+	BookingService_CreateBooking_FullMethodName = "/calendar.v1.BookingService/CreateBooking"
 )
 
 // BookingServiceClient is the client API for BookingService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// BookingService — Бронирование: Календарь Типа встречи.
+// BookingService — Бронирование: Календарь Типа встречи и Запись Гостя.
 type BookingServiceClient interface {
 	// GetCalendar возвращает Календарь Типа встречи по Слагу; неизвестный Слаг — NOT_FOUND.
 	GetCalendar(ctx context.Context, in *GetCalendarRequest, opts ...grpc.CallOption) (*GetCalendarResponse, error)
+	// CreateBooking создаёт Запись на свободный Слот; REST отвечает 201.
+	// Ошибки полей и start не из Календаря — INVALID_ARGUMENT (validation_failed),
+	// неизвестный Тип встречи — NOT_FOUND, интервал занят — ALREADY_EXISTS (slot_taken).
+	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*CreateBookingResponse, error)
 }
 
 type bookingServiceClient struct {
@@ -50,14 +55,28 @@ func (c *bookingServiceClient) GetCalendar(ctx context.Context, in *GetCalendarR
 	return out, nil
 }
 
+func (c *bookingServiceClient) CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*CreateBookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateBookingResponse)
+	err := c.cc.Invoke(ctx, BookingService_CreateBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
 //
-// BookingService — Бронирование: Календарь Типа встречи.
+// BookingService — Бронирование: Календарь Типа встречи и Запись Гостя.
 type BookingServiceServer interface {
 	// GetCalendar возвращает Календарь Типа встречи по Слагу; неизвестный Слаг — NOT_FOUND.
 	GetCalendar(context.Context, *GetCalendarRequest) (*GetCalendarResponse, error)
+	// CreateBooking создаёт Запись на свободный Слот; REST отвечает 201.
+	// Ошибки полей и start не из Календаря — INVALID_ARGUMENT (validation_failed),
+	// неизвестный Тип встречи — NOT_FOUND, интервал занят — ALREADY_EXISTS (slot_taken).
+	CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -70,6 +89,9 @@ type UnimplementedBookingServiceServer struct{}
 
 func (UnimplementedBookingServiceServer) GetCalendar(context.Context, *GetCalendarRequest) (*GetCalendarResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCalendar not implemented")
+}
+func (UnimplementedBookingServiceServer) CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBooking not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -110,6 +132,24 @@ func _BookingService_GetCalendar_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_CreateBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).CreateBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_CreateBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).CreateBooking(ctx, req.(*CreateBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +160,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCalendar",
 			Handler:    _BookingService_GetCalendar_Handler,
+		},
+		{
+			MethodName: "CreateBooking",
+			Handler:    _BookingService_CreateBooking_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

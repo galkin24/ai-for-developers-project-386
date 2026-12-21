@@ -1,10 +1,12 @@
-// Package booking — модуль Бронирование: Записи в памяти, Календарь Типа встречи
-// и (дальше) создание Записи и Предстоящие встречи. «Сейчас» берёт только из часов.
+// Package booking — модуль Бронирование: Записи в памяти, Календарь Типа встречи,
+// создание Записи и (дальше) Предстоящие встречи. «Сейчас» берёт только из часов.
 package booking
 
 import (
+	"errors"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/clock"
@@ -53,4 +55,55 @@ func (s *Store) Calendar(mt catalog.MeetingType) Calendar {
 // calendarLocked строит Календарь; вызывающий держит s.mu.
 func (s *Store) calendarLocked(mt catalog.MeetingType) Calendar {
 	return buildCalendar(s.clock.Now(), time.Duration(mt.DurationMinutes)*time.Minute, s.bookings)
+}
+
+var (
+	// ErrNotSlot — начало не совпадает ни с одним Слотом Календаря: вне сетки, выходной,
+	// вне Рабочих часов, вне окна или уже прошло.
+	ErrNotSlot = errors.New("начало не является Слотом Календаря")
+	// ErrSlotTaken — интервал пересекается с Записью (любого Типа встречи).
+	ErrSlotTaken = errors.New("интервал пересекается с Записью")
+)
+
+// Create создаёт Запись Гостя на Слот Типа встречи mt, который начинается в start.
+// Проверка свободного Слота и вставка идут под одной блокировкой: из одновременных
+// запросов на пересекающиеся интервалы проходит ровно один, остальные получают ErrSlotTaken.
+func (s *Store) Create(mt catalog.MeetingType, start time.Time, guest Guest) (Booking, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	slot, ok := findSlot(s.calendarLocked(mt), start)
+	if !ok {
+		return Booking{}, ErrNotSlot
+	}
+	if !slot.Available {
+		return Booking{}, ErrSlotTaken
+	}
+
+	b := Booking{
+		ID:          uuid.NewV4().String(),
+		MeetingType: mt,
+		Start:       slot.Start,
+		End:         slot.End,
+		Guest:       guest,
+		CreatedAt:   s.clock.Now(),
+	}
+	s.bookings = append(s.bookings, b)
+	return b, nil
+}
+
+// findSlot ищет в Календаре Слот, который начинается в start (в любом поясе).
+func findSlot(cal Calendar, start time.Time) (Slot, bool) {
+	date := start.In(Moscow).Format(time.DateOnly)
+	for _, day := range cal.Days {
+		if day.Date != date {
+			continue
+		}
+		for _, slot := range day.Slots {
+			if slot.Start.Equal(start) {
+				return slot, true
+			}
+		}
+	}
+	return Slot{}, false
 }

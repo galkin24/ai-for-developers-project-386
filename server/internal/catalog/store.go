@@ -80,3 +80,16 @@ func (s *Store) MeetingTypeBySlug(slug string) (mt MeetingType, ok bool) {
 	}
 	return MeetingType{}, false
 }
+
+// MeetingTypeByID ищет Тип встречи по UUID; ok = false, если такого нет.
+func (s *Store) MeetingTypeByID(id string) (mt MeetingType, ok bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	for _, candidate := range s.meetingTypes {
+		if candidate.ID == id {
+			return candidate, true
+		}
+	}
+	return MeetingType{}, false
+}

@@ -5,6 +5,84 @@ export type ClientOptions = {
 };
 
 /**
+ * Запись: интервал [start, end), который Гость занял по Типу встречи
+ */
+export type Booking = {
+    /**
+     * Идентификатор Записи
+     */
+    id: string;
+    /**
+     * Снимок Типа встречи на момент Записи
+     */
+    meetingType: BookingMeetingType;
+    /**
+     * Начало, RFC 3339 со смещением +03:00
+     */
+    start: string;
+    /**
+     * Конец, RFC 3339 со смещением +03:00
+     */
+    end: string;
+    /**
+     * Гость
+     */
+    guest: Guest;
+    /**
+     * Момент создания Записи, RFC 3339 со смещением +03:00
+     */
+    createdAt: string;
+};
+
+/**
+ * Запрос Записи
+ */
+export type BookingCreate = {
+    /**
+     * Тип встречи по UUID: смена Слага во время заполнения формы Записи не мешает
+     */
+    meetingTypeId: string;
+    /**
+     * Начало Слота из Календаря, RFC 3339 с любым смещением
+     */
+    start: string;
+    /**
+     * Имя Гостя: 1–100 символов после обрезки пробелов по краям
+     */
+    name: string;
+    /**
+     * Email Гостя: один `@`, точка в домене, не длиннее 254 символов
+     */
+    email: string;
+    /**
+     * Комментарий Гостя, не длиннее 500 символов
+     */
+    comment?: string;
+};
+
+/**
+ * Тип встречи, каким он был в момент Записи
+ */
+export type BookingMeetingType = {
+    /**
+     * Идентификатор Типа встречи
+     */
+    id: string;
+    /**
+     * Название
+     */
+    name: string;
+    /**
+     * Описание
+     */
+    description: string;
+    /**
+     * Длительность в минутах
+     */
+    durationMinutes: number;
+};
+
+/**
  * Календарь: окно из 14 календарных дней со Слотами одного Типа встречи
  */
 export type Calendar = {
@@ -82,6 +160,24 @@ export type FieldError = {
      * Текст ошибки по-русски
      */
     message: string;
+};
+
+/**
+ * Гость в Записи
+ */
+export type Guest = {
+    /**
+     * Имя
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Комментарий; отсутствует, если Гость его не оставил
+     */
+    comment?: string;
 };
 
 /**
@@ -217,6 +313,39 @@ export type ApiCreateMeetingTypeResponses = {
 };
 
 export type ApiCreateMeetingTypeResponse = ApiCreateMeetingTypeResponses[keyof ApiCreateMeetingTypeResponses];
+
+export type ApiCreateBookingData = {
+    body: BookingCreate;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type ApiCreateBookingErrors = {
+    /**
+     * Нарушены правила полей запроса или в теле есть неизвестные поля
+     */
+    400: Error;
+    /**
+     * Ресурс не найден
+     */
+    404: Error;
+    /**
+     * Конфликт с существующими данными: `slug_taken` или `slot_taken`
+     */
+    409: Error;
+};
+
+export type ApiCreateBookingError = ApiCreateBookingErrors[keyof ApiCreateBookingErrors];
+
+export type ApiCreateBookingResponses = {
+    /**
+     * Запись создана
+     */
+    201: Booking;
+};
+
+export type ApiCreateBookingResponse = ApiCreateBookingResponses[keyof ApiCreateBookingResponses];
 
 export type ApiGetHealthData = {
     body?: never;

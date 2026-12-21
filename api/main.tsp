@@ -49,6 +49,17 @@ namespace Api {
   @route("/meeting-types/{slug}/slots")
   op getCalendar(@path slug: string): Calendar | NotFoundError;
 
+  @summary("Запись на Слот")
+  @doc("""
+    Гость записывается на свободный Слот Типа встречи. Проверка Слота и сохранение Записи атомарны:
+    из одновременных запросов на пересекающиеся интервалы проходит ровно один.
+    Ошибки полей и `start`, который не является Слотом Календаря, — 400 `validation_failed`;
+    неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью — 409 `slot_taken`.
+    """)
+  @post
+  @route("/bookings")
+  op createBooking(@body body: BookingCreate): CreatedBooking | ValidationError | NotFoundError | ConflictError;
+
   @summary("Профиль Владельца")
   @get
   @route("/owner")
@@ -165,6 +176,84 @@ model Slot {
 
   @doc("false — Слот пересекается с Записью (занят)")
   available: boolean;
+}
+
+@doc("Запрос Записи")
+model BookingCreate {
+  @doc("Тип встречи по UUID: смена Слага во время заполнения формы Записи не мешает")
+  @format("uuid")
+  meetingTypeId: string;
+
+  @doc("Начало Слота из Календаря, RFC 3339 с любым смещением")
+  start: offsetDateTime;
+
+  @doc("Имя Гостя: 1–100 символов после обрезки пробелов по краям")
+  name: string;
+
+  @doc("Email Гостя: один `@`, точка в домене, не длиннее 254 символов")
+  @maxLength(254)
+  email: string;
+
+  @doc("Комментарий Гостя, не длиннее 500 символов")
+  @maxLength(500)
+  comment?: string;
+}
+
+@doc("Запись создана")
+model CreatedBooking {
+  @statusCode statusCode: 201;
+  @body body: Booking;
+}
+
+@doc("Запись: интервал [start, end), который Гость занял по Типу встречи")
+model Booking {
+  @doc("Идентификатор Записи")
+  @format("uuid")
+  id: string;
+
+  @doc("Снимок Типа встречи на момент Записи")
+  meetingType: BookingMeetingType;
+
+  @doc("Начало, RFC 3339 со смещением +03:00")
+  start: offsetDateTime;
+
+  @doc("Конец, RFC 3339 со смещением +03:00")
+  end: offsetDateTime;
+
+  @doc("Гость")
+  guest: Guest;
+
+  @doc("Момент создания Записи, RFC 3339 со смещением +03:00")
+  createdAt: offsetDateTime;
+}
+
+@doc("Тип встречи, каким он был в момент Записи")
+model BookingMeetingType {
+  @doc("Идентификатор Типа встречи")
+  @format("uuid")
+  id: string;
+
+  @doc("Название")
+  name: string;
+
+  @doc("Описание")
+  description: string;
+
+  @doc("Длительность в минутах")
+  @minValue(1)
+  durationMinutes: int32;
+}
+
+@doc("Гость в Записи")
+model Guest {
+  @doc("Имя")
+  name: string;
+
+  @doc("Email")
+  email: string;
+
+  @doc("Комментарий; отсутствует, если Гость его не оставил")
+  comment?: string;
 }
 
 @doc("Машинный код ошибки (ADR-0002)")

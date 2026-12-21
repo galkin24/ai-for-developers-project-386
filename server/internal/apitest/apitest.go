@@ -129,11 +129,53 @@ func (a *API) Do(method, path, body string) *Response {
 	a.t.Helper()
 
 	req, resp := a.send(method, path, body)
+	a.validate(req, resp)
+	return resp
+}
+
+// DoConcurrently отправляет n одинаковых запросов одновременно и ждёт все ответы.
+// Каждый ответ сверяется с OpenAPI так же, как в Do; порядок ответов произвольный.
+func (a *API) DoConcurrently(n int, method, path, body string) []*Response {
+	a.t.Helper()
+
+	type result struct {
+		req  *http.Request
+		resp *Response
+		err  error
+	}
+	results := make([]result, n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Go(func() {
+			<-start
+			req, resp, err := a.trySend(method, path, body)
+			results[i] = result{req, resp, err}
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	responses := make([]*Response, 0, n)
+	for _, r := range results {
+		if r.err != nil {
+			a.t.Fatalf("%s %s: %v", method, path, r.err)
+		}
+		a.validate(r.req, r.resp)
+		responses = append(responses, r.resp)
+	}
+	return responses
+}
+
+// validate сверяет ответ с операцией контракта; несоответствие останавливает тест.
+func (a *API) validate(req *http.Request, resp *Response) {
+	a.t.Helper()
+	method, path := req.Method, req.URL.Path
 
 	route, pathParams, err := a.router.FindRoute(req)
 	if err != nil {
 		a.t.Fatalf("%s %s: операции нет в OpenAPI-контракте: %v", method, path, err)
-		return resp
+		return
 	}
 	input := &openapi3filter.ResponseValidationInput{
 		RequestValidationInput: &openapi3filter.RequestValidationInput{
@@ -153,7 +195,6 @@ func (a *API) Do(method, path, body string) *Response {
 		a.t.Fatalf("%s %s: ответ %d не соответствует OpenAPI: %v\nbody = %s",
 			method, path, resp.Status, err, resp.Body)
 	}
-	return resp
 }
 
 // DoOutsideContract выполняет запрос без сверки с OpenAPI: для путей и методов, которых нет в контракте.
@@ -165,27 +206,35 @@ func (a *API) DoOutsideContract(method, path, body string) *Response {
 
 func (a *API) send(method, path, body string) (*http.Request, *Response) {
 	a.t.Helper()
+	req, resp, err := a.trySend(method, path, body)
+	if err != nil {
+		a.t.Fatalf("%s %s: %v", method, path, err)
+	}
+	return req, resp
+}
 
+// trySend выполняет запрос и читает ответ; не вызывает t.Fatalf, поэтому годится для горутин.
+func (a *API) trySend(method, path, body string) (*http.Request, *Response, error) {
 	var reader io.Reader
 	if body != "" {
 		reader = strings.NewReader(body)
 	}
 	req, err := http.NewRequestWithContext(a.t.Context(), method, a.base+path, reader)
 	if err != nil {
-		a.t.Fatalf("new request: %v", err)
+		return nil, nil, fmt.Errorf("new request: %w", err)
 	}
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	httpResp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		a.t.Fatalf("%s %s: %v", method, path, err)
+		return nil, nil, err
 	}
 	defer func() { _ = httpResp.Body.Close() }()
 
 	respBody, err := io.ReadAll(httpResp.Body)
 	if err != nil {
-		a.t.Fatalf("%s %s: read body: %v", method, path, err)
+		return nil, nil, fmt.Errorf("read body: %w", err)
 	}
 	return req, &Response{
 		t:      a.t,
@@ -193,7 +242,7 @@ func (a *API) send(method, path, body string) (*http.Request, *Response) {
 		Status: httpResp.StatusCode,
 		Header: httpResp.Header,
 		Body:   respBody,
-	}
+	}, nil
 }
 
 // Response — ответ REST, уже прочитанный целиком.
