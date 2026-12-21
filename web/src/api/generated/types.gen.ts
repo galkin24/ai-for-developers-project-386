@@ -5,6 +5,43 @@ export type ClientOptions = {
 };
 
 /**
+ * Ошибка API (ADR-0002)
+ */
+export type Error = {
+    /**
+     * Машинный код ошибки
+     */
+    code: ErrorCode;
+    /**
+     * Текст ошибки по-русски
+     */
+    message: string;
+    /**
+     * Нарушения по полям; есть только у `validation_failed`
+     */
+    fields?: Array<FieldError>;
+};
+
+/**
+ * Машинный код ошибки (ADR-0002)
+ */
+export type ErrorCode = 'validation_failed' | 'not_found' | 'slot_taken' | 'slug_taken' | 'internal';
+
+/**
+ * Нарушение правила одного поля запроса
+ */
+export type FieldError = {
+    /**
+     * Имя поля запроса, например `email`
+     */
+    field: string;
+    /**
+     * Текст ошибки по-русски
+     */
+    message: string;
+};
+
+/**
  * Ответ проверки работоспособности
  */
 export type HealthResponse = {
@@ -95,6 +132,33 @@ export type ApiListMeetingTypesResponses = {
 };
 
 export type ApiListMeetingTypesResponse = ApiListMeetingTypesResponses[keyof ApiListMeetingTypesResponses];
+
+export type ApiGetMeetingTypeData = {
+    body?: never;
+    path: {
+        slug: string;
+    };
+    query?: never;
+    url: '/api/meeting-types/{slug}';
+};
+
+export type ApiGetMeetingTypeErrors = {
+    /**
+     * Ресурс не найден
+     */
+    404: Error;
+};
+
+export type ApiGetMeetingTypeError = ApiGetMeetingTypeErrors[keyof ApiGetMeetingTypeErrors];
+
+export type ApiGetMeetingTypeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: MeetingType;
+};
+
+export type ApiGetMeetingTypeResponse = ApiGetMeetingTypeResponses[keyof ApiGetMeetingTypeResponses];
 
 export type ApiGetOwnerData = {
     body?: never;

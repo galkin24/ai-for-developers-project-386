@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiGetHealthData, ApiGetHealthResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
+import type { ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,6 +29,13 @@ export const apiGetHealth = <ThrowOnError extends boolean = false>(options?: Opt
  * Все типы встреч Владельца: по длительности по возрастанию, при равной длительности — по названию.
  */
 export const apiListMeetingTypes = <ThrowOnError extends boolean = false>(options?: Options<ApiListMeetingTypesData, ThrowOnError>): RequestResult<ApiListMeetingTypesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ApiListMeetingTypesResponses, unknown, ThrowOnError>({ url: '/api/meeting-types', ...options });
+
+/**
+ * Тип встречи по Слагу
+ *
+ * Тип встречи для страницы /book/{slug}. Неизвестный или сменённый Слаг — 404 `not_found`.
+ */
+export const apiGetMeetingType = <ThrowOnError extends boolean = false>(options: Options<ApiGetMeetingTypeData, ThrowOnError>): RequestResult<ApiGetMeetingTypeResponses, ApiGetMeetingTypeErrors, ThrowOnError> => (options.client ?? client).get<ApiGetMeetingTypeResponses, ApiGetMeetingTypeErrors, ThrowOnError>({ url: '/api/meeting-types/{slug}', ...options });
 
 /**
  * Профиль Владельца

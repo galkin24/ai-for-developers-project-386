@@ -1,18 +1,92 @@
 <script setup lang="ts">
-// Заглушка Календаря: запрос Типа встречи по Слагу и 404 появятся вместе с Календарём.
-import { buttonVariants } from "@/components/ui/button";
+import { ref, watch } from "vue";
+import { useRoute } from "vue-router";
+
+import { apiGetMeetingType, type MeetingType } from "@/api/generated";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatDuration } from "@/lib/duration";
+
+type State =
+  | { status: "loading" }
+  | { status: "not-found" }
+  | { status: "error" }
+  | { status: "ready"; meetingType: MeetingType };
+
+const route = useRoute();
+const state = ref<State>({ status: "loading" });
+
+async function load() {
+  state.value = { status: "loading" };
+  try {
+    const { data, error } = await apiGetMeetingType({
+      path: { slug: String(route.params.slug) },
+    });
+    if (data) {
+      state.value = { status: "ready", meetingType: data };
+    } else if (error?.code === "not_found") {
+      state.value = { status: "not-found" };
+    } else {
+      state.value = { status: "error" };
+    }
+  } catch {
+    state.value = { status: "error" };
+  }
+}
+
+watch(() => route.params.slug, load, { immediate: true });
 </script>
 
 <template>
   <main class="mx-auto flex min-h-screen max-w-xl flex-col gap-6 px-4 py-10">
-    <section data-testid="calendar-stub" class="flex flex-col items-start gap-4">
-      <h1 class="text-2xl font-semibold tracking-tight">Календарь скоро появится</h1>
+    <section
+      v-if="state.status === 'not-found'"
+      data-testid="meeting-type-not-found"
+      class="flex flex-col items-start gap-4"
+    >
+      <h1 class="text-2xl font-semibold tracking-tight">Тип встречи не найден</h1>
       <p class="text-muted-foreground">
-        Здесь можно будет выбрать свободное время. Пока вернитесь к списку типов встреч.
+        Возможно, ссылка устарела. Выберите тип встречи в каталоге.
       </p>
       <RouterLink to="/" :class="buttonVariants({ variant: 'outline' })">
         ← Ко всем типам встреч
       </RouterLink>
     </section>
+
+    <template v-else>
+      <RouterLink to="/" class="text-muted-foreground hover:text-foreground self-start text-sm">
+        ← Ко всем типам встреч
+      </RouterLink>
+
+      <div v-if="state.status === 'loading'" class="flex flex-col gap-2" aria-busy="true">
+        <Skeleton class="h-8 w-64" />
+        <Skeleton class="h-4 w-full" />
+        <Skeleton class="h-4 w-40" />
+      </div>
+
+      <div
+        v-else-if="state.status === 'error'"
+        data-testid="meeting-type-error"
+        role="alert"
+        class="flex flex-col items-start gap-3 rounded-xl border p-4"
+      >
+        <p>Не удалось загрузить тип встречи. Проверьте соединение и попробуйте ещё раз.</p>
+        <Button variant="outline" @click="load">Повторить</Button>
+      </div>
+
+      <header v-else data-testid="meeting-type-header" class="flex flex-col gap-2">
+        <h1 class="text-2xl font-semibold tracking-tight">{{ state.meetingType.name }}</h1>
+        <p v-if="state.meetingType.description" class="text-muted-foreground">
+          {{ state.meetingType.description }}
+        </p>
+        <p class="text-muted-foreground flex gap-3 text-sm">
+          <span data-testid="duration">{{
+            formatDuration(state.meetingType.durationMinutes)
+          }}</span>
+          <span aria-hidden="true">·</span>
+          <span data-testid="time-zone">Москва (UTC+3)</span>
+        </p>
+      </header>
+    </template>
   </main>
 </template>
