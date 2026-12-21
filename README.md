@@ -63,13 +63,22 @@ mise install
 mise run install
 ```
 
-`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`) и линтеры версий из `mise.toml`.
+`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), Hurl и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker.
 
 ## Разработка
 
 ```bash
 mise run server   # бэкенд: REST на :8080, gRPC на :9090
 mise run web      # фронтенд: :5173, /api проксируется на бэкенд
+```
+
+## Запуск в Docker
+
+Образ содержит только Go-сервис (REST и gRPC), фронтенд в него не входит.
+
+```bash
+docker build -t calendar .
+docker run --rm -p 8080:8080 -p 9090:9090 calendar
 ```
 
 ## Использование
@@ -97,7 +106,7 @@ curl http://localhost:8080/api/meeting-types/net-takogo
 
 ```bash
 mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода
-mise run smoke    # дымовой тест: сервис поднимается и отвечает
+mise run smoke    # собирает Docker-образ, поднимает контейнер и прогоняет Hurl-сценарии из smoke/
 mise run fix      # автоисправление форматирования и линтеров
 mise run audit    # govulncheck
 ```

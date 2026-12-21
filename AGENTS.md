@@ -21,7 +21,7 @@ mise run gen                      # вся генерация: TypeSpec → Open
 mise run check:server             # Go: golangci-lint, gofmt, go test
 mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, сборка
 mise run check                    # все проверки (это же запускает CI)
-mise run smoke                    # дымовой тест запущенного сервиса
+mise run smoke                    # Docker-образ + Hurl-сценарии из smoke/ (нужен Docker)
 mise run fix                      # автоисправление форматирования и линтеров
 ```
 
