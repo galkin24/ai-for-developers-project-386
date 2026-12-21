@@ -63,7 +63,7 @@ mise install
 mise run install
 ```
 
-`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), Hurl и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker.
+`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), Hurl, jq и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker.
 
 ## Разработка
 
