@@ -52,3 +52,16 @@ func (s *Store) MeetingTypes() []MeetingType {
 	})
 	return result
 }
+
+// MeetingTypeBySlug ищет Тип встречи по Слагу; ok = false, если такого Слага нет.
+func (s *Store) MeetingTypeBySlug(slug string) (mt MeetingType, ok bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	for _, candidate := range s.meetingTypes {
+		if candidate.Slug == slug {
+			return candidate, true
+		}
+	}
+	return MeetingType{}, false
+}

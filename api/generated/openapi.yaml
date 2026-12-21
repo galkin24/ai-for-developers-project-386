@@ -30,6 +30,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MeetingTypeList'
+  /api/meeting-types/{slug}:
+    get:
+      operationId: Api_getMeetingType
+      summary: Тип встречи по Слагу
+      description: Тип встречи для страницы /book/{slug}. Неизвестный или сменённый Слаг — 404 `not_found`.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/owner:
     get:
       operationId: Api_getOwner
@@ -44,6 +68,47 @@ paths:
                 $ref: '#/components/schemas/Owner'
 components:
   schemas:
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          allOf:
+            - $ref: '#/components/schemas/ErrorCode'
+          description: Машинный код ошибки
+        message:
+          type: string
+          description: Текст ошибки по-русски
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Нарушения по полям; есть только у `validation_failed`
+      description: Ошибка API (ADR-0002)
+    ErrorCode:
+      type: string
+      enum:
+        - validation_failed
+        - not_found
+        - slot_taken
+        - slug_taken
+        - internal
+      description: Машинный код ошибки (ADR-0002)
+    FieldError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          description: Имя поля запроса, например `email`
+        message:
+          type: string
+          description: Текст ошибки по-русски
+      description: Нарушение правила одного поля запроса
     HealthResponse:
       type: object
       required:

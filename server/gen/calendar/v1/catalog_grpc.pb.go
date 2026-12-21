@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	CatalogService_ListMeetingTypes_FullMethodName = "/calendar.v1.CatalogService/ListMeetingTypes"
+	CatalogService_GetMeetingType_FullMethodName   = "/calendar.v1.CatalogService/GetMeetingType"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -30,6 +31,8 @@ const (
 type CatalogServiceClient interface {
 	// ListMeetingTypes возвращает типы встреч по длительности, при равной — по названию.
 	ListMeetingTypes(ctx context.Context, in *ListMeetingTypesRequest, opts ...grpc.CallOption) (*ListMeetingTypesResponse, error)
+	// GetMeetingType возвращает тип встречи по Слагу; неизвестный Слаг — NOT_FOUND.
+	GetMeetingType(ctx context.Context, in *GetMeetingTypeRequest, opts ...grpc.CallOption) (*GetMeetingTypeResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -50,6 +53,16 @@ func (c *catalogServiceClient) ListMeetingTypes(ctx context.Context, in *ListMee
 	return out, nil
 }
 
+func (c *catalogServiceClient) GetMeetingType(ctx context.Context, in *GetMeetingTypeRequest, opts ...grpc.CallOption) (*GetMeetingTypeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMeetingTypeResponse)
+	err := c.cc.Invoke(ctx, CatalogService_GetMeetingType_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -58,6 +71,8 @@ func (c *catalogServiceClient) ListMeetingTypes(ctx context.Context, in *ListMee
 type CatalogServiceServer interface {
 	// ListMeetingTypes возвращает типы встреч по длительности, при равной — по названию.
 	ListMeetingTypes(context.Context, *ListMeetingTypesRequest) (*ListMeetingTypesResponse, error)
+	// GetMeetingType возвращает тип встречи по Слагу; неизвестный Слаг — NOT_FOUND.
+	GetMeetingType(context.Context, *GetMeetingTypeRequest) (*GetMeetingTypeResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -70,6 +85,9 @@ type UnimplementedCatalogServiceServer struct{}
 
 func (UnimplementedCatalogServiceServer) ListMeetingTypes(context.Context, *ListMeetingTypesRequest) (*ListMeetingTypesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMeetingTypes not implemented")
+}
+func (UnimplementedCatalogServiceServer) GetMeetingType(context.Context, *GetMeetingTypeRequest) (*GetMeetingTypeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMeetingType not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -110,6 +128,24 @@ func _CatalogService_ListMeetingTypes_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_GetMeetingType_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMeetingTypeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).GetMeetingType(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_GetMeetingType_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).GetMeetingType(ctx, req.(*GetMeetingTypeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +156,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMeetingTypes",
 			Handler:    _CatalogService_ListMeetingTypes_Handler,
+		},
+		{
+			MethodName: "GetMeetingType",
+			Handler:    _CatalogService_GetMeetingType_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

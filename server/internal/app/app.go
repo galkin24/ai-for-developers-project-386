@@ -11,6 +11,7 @@ import (
 
 	calendarv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1"
 	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/apierr"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/owner"
@@ -27,7 +28,7 @@ func NewGRPCServer(catalogStore *catalog.Store, ownerService *owner.Service) *gr
 
 // NewGateway возвращает REST-обработчик, который проксирует запросы в gRPC через conn.
 func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error) {
-	mux := runtime.NewServeMux()
+	mux := runtime.NewServeMux(runtime.WithErrorHandler(apierr.GatewayErrorHandler))
 	if err := healthv1.RegisterHealthServiceHandler(ctx, mux, conn); err != nil {
 		return nil, fmt.Errorf("register health gateway: %w", err)
 	}

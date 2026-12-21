@@ -24,6 +24,12 @@ namespace Api {
   @route("/meeting-types")
   op listMeetingTypes(): MeetingTypeList;
 
+  @summary("Тип встречи по Слагу")
+  @doc("Тип встречи для страницы /book/{slug}. Неизвестный или сменённый Слаг — 404 `not_found`.")
+  @get
+  @route("/meeting-types/{slug}")
+  op getMeetingType(@path slug: string): MeetingType | NotFoundError;
+
   @summary("Профиль Владельца")
   @get
   @route("/owner")
@@ -72,4 +78,50 @@ model MeetingType {
 model MeetingTypeList {
   @doc("Типы встреч по длительности по возрастанию, при равной длительности — по названию")
   meetingTypes: MeetingType[];
+}
+
+@doc("Машинный код ошибки (ADR-0002)")
+enum ErrorCode {
+  @doc("Нарушены правила полей запроса")
+  validation_failed,
+
+  @doc("Ресурс не найден")
+  not_found,
+
+  @doc("Интервал пересекается с Записью")
+  slot_taken,
+
+  @doc("Слаг занят другим Типом встречи")
+  slug_taken,
+
+  @doc("Непредвиденная ошибка сервера")
+  internal,
+}
+
+@doc("Нарушение правила одного поля запроса")
+model FieldError {
+  @doc("Имя поля запроса, например `email`")
+  field: string;
+
+  @doc("Текст ошибки по-русски")
+  message: string;
+}
+
+@doc("Ошибка API (ADR-0002)")
+model Error {
+  @doc("Машинный код ошибки")
+  code: ErrorCode;
+
+  @doc("Текст ошибки по-русски")
+  message: string;
+
+  @doc("Нарушения по полям; есть только у `validation_failed`")
+  fields?: FieldError[];
+}
+
+@doc("Ресурс не найден")
+@error
+model NotFoundError {
+  @statusCode statusCode: 404;
+  @body body: Error;
 }

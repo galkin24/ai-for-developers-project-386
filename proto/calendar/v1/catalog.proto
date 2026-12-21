@@ -12,12 +12,28 @@ service CatalogService {
   rpc ListMeetingTypes(ListMeetingTypesRequest) returns (ListMeetingTypesResponse) {
     option (google.api.http) = {get: "/api/meeting-types"};
   }
+
+  // GetMeetingType возвращает тип встречи по Слагу; неизвестный Слаг — NOT_FOUND.
+  rpc GetMeetingType(GetMeetingTypeRequest) returns (GetMeetingTypeResponse) {
+    option (google.api.http) = {
+      get: "/api/meeting-types/{slug}"
+      response_body: "meeting_type"
+    };
+  }
 }
 
 message ListMeetingTypesRequest {}
 
 message ListMeetingTypesResponse {
   repeated MeetingType meeting_types = 1;
+}
+
+message GetMeetingTypeRequest {
+  string slug = 1;
+}
+
+message GetMeetingTypeResponse {
+  MeetingType meeting_type = 1;
 }
 
 // MeetingType — тип встречи, которую предлагает Владелец.

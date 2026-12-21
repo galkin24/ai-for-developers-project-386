@@ -102,6 +102,94 @@ func (x *ListMeetingTypesResponse) GetMeetingTypes() []*MeetingType {
 	return nil
 }
 
+type GetMeetingTypeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMeetingTypeRequest) Reset() {
+	*x = GetMeetingTypeRequest{}
+	mi := &file_calendar_v1_catalog_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMeetingTypeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMeetingTypeRequest) ProtoMessage() {}
+
+func (x *GetMeetingTypeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_catalog_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMeetingTypeRequest.ProtoReflect.Descriptor instead.
+func (*GetMeetingTypeRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_catalog_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetMeetingTypeRequest) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+type GetMeetingTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MeetingType   *MeetingType           `protobuf:"bytes,1,opt,name=meeting_type,json=meetingType,proto3" json:"meeting_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMeetingTypeResponse) Reset() {
+	*x = GetMeetingTypeResponse{}
+	mi := &file_calendar_v1_catalog_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMeetingTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMeetingTypeResponse) ProtoMessage() {}
+
+func (x *GetMeetingTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_catalog_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMeetingTypeResponse.ProtoReflect.Descriptor instead.
+func (*GetMeetingTypeResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_catalog_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetMeetingTypeResponse) GetMeetingType() *MeetingType {
+	if x != nil {
+		return x.MeetingType
+	}
+	return nil
+}
+
 // MeetingType — тип встречи, которую предлагает Владелец.
 type MeetingType struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -119,7 +207,7 @@ type MeetingType struct {
 
 func (x *MeetingType) Reset() {
 	*x = MeetingType{}
-	mi := &file_calendar_v1_catalog_proto_msgTypes[2]
+	mi := &file_calendar_v1_catalog_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -131,7 +219,7 @@ func (x *MeetingType) String() string {
 func (*MeetingType) ProtoMessage() {}
 
 func (x *MeetingType) ProtoReflect() protoreflect.Message {
-	mi := &file_calendar_v1_catalog_proto_msgTypes[2]
+	mi := &file_calendar_v1_catalog_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -144,7 +232,7 @@ func (x *MeetingType) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeetingType.ProtoReflect.Descriptor instead.
 func (*MeetingType) Descriptor() ([]byte, []int) {
-	return file_calendar_v1_catalog_proto_rawDescGZIP(), []int{2}
+	return file_calendar_v1_catalog_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *MeetingType) GetId() string {
@@ -189,15 +277,20 @@ const file_calendar_v1_catalog_proto_rawDesc = "" +
 	"\x19calendar/v1/catalog.proto\x12\vcalendar.v1\x1a\x1cgoogle/api/annotations.proto\"\x19\n" +
 	"\x17ListMeetingTypesRequest\"Y\n" +
 	"\x18ListMeetingTypesResponse\x12=\n" +
-	"\rmeeting_types\x18\x01 \x03(\v2\x18.calendar.v1.MeetingTypeR\fmeetingTypes\"\x92\x01\n" +
+	"\rmeeting_types\x18\x01 \x03(\v2\x18.calendar.v1.MeetingTypeR\fmeetingTypes\"+\n" +
+	"\x15GetMeetingTypeRequest\x12\x12\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\"U\n" +
+	"\x16GetMeetingTypeResponse\x12;\n" +
+	"\fmeeting_type\x18\x01 \x01(\v2\x18.calendar.v1.MeetingTypeR\vmeetingType\"\x92\x01\n" +
 	"\vMeetingType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescription\x12)\n" +
-	"\x10duration_minutes\x18\x05 \x01(\x05R\x0fdurationMinutes2\x8d\x01\n" +
+	"\x10duration_minutes\x18\x05 \x01(\x05R\x0fdurationMinutes2\x9a\x02\n" +
 	"\x0eCatalogService\x12{\n" +
-	"\x10ListMeetingTypes\x12$.calendar.v1.ListMeetingTypesRequest\x1a%.calendar.v1.ListMeetingTypesResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/meeting-typesBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
+	"\x10ListMeetingTypes\x12$.calendar.v1.ListMeetingTypesRequest\x1a%.calendar.v1.ListMeetingTypesResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/meeting-types\x12\x8a\x01\n" +
+	"\x0eGetMeetingType\x12\".calendar.v1.GetMeetingTypeRequest\x1a#.calendar.v1.GetMeetingTypeResponse\"/\x82\xd3\xe4\x93\x02)b\fmeeting_type\x12\x19/api/meeting-types/{slug}BUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
 
 var (
 	file_calendar_v1_catalog_proto_rawDescOnce sync.Once
@@ -211,21 +304,26 @@ func file_calendar_v1_catalog_proto_rawDescGZIP() []byte {
 	return file_calendar_v1_catalog_proto_rawDescData
 }
 
-var file_calendar_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_calendar_v1_catalog_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_calendar_v1_catalog_proto_goTypes = []any{
 	(*ListMeetingTypesRequest)(nil),  // 0: calendar.v1.ListMeetingTypesRequest
 	(*ListMeetingTypesResponse)(nil), // 1: calendar.v1.ListMeetingTypesResponse
-	(*MeetingType)(nil),              // 2: calendar.v1.MeetingType
+	(*GetMeetingTypeRequest)(nil),    // 2: calendar.v1.GetMeetingTypeRequest
+	(*GetMeetingTypeResponse)(nil),   // 3: calendar.v1.GetMeetingTypeResponse
+	(*MeetingType)(nil),              // 4: calendar.v1.MeetingType
 }
 var file_calendar_v1_catalog_proto_depIdxs = []int32{
-	2, // 0: calendar.v1.ListMeetingTypesResponse.meeting_types:type_name -> calendar.v1.MeetingType
-	0, // 1: calendar.v1.CatalogService.ListMeetingTypes:input_type -> calendar.v1.ListMeetingTypesRequest
-	1, // 2: calendar.v1.CatalogService.ListMeetingTypes:output_type -> calendar.v1.ListMeetingTypesResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: calendar.v1.ListMeetingTypesResponse.meeting_types:type_name -> calendar.v1.MeetingType
+	4, // 1: calendar.v1.GetMeetingTypeResponse.meeting_type:type_name -> calendar.v1.MeetingType
+	0, // 2: calendar.v1.CatalogService.ListMeetingTypes:input_type -> calendar.v1.ListMeetingTypesRequest
+	2, // 3: calendar.v1.CatalogService.GetMeetingType:input_type -> calendar.v1.GetMeetingTypeRequest
+	1, // 4: calendar.v1.CatalogService.ListMeetingTypes:output_type -> calendar.v1.ListMeetingTypesResponse
+	3, // 5: calendar.v1.CatalogService.GetMeetingType:output_type -> calendar.v1.GetMeetingTypeResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_calendar_v1_catalog_proto_init() }
@@ -239,7 +337,7 @@ func file_calendar_v1_catalog_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_calendar_v1_catalog_proto_rawDesc), len(file_calendar_v1_catalog_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
