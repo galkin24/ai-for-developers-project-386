@@ -104,6 +104,10 @@ mise run audit    # govulncheck
 
 Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) создаются одной командой `mise run gen` и коммитятся, а `mise run check` падает, если они устарели или не закоммичены.
 
+## Релизы
+
+Релизы собирает [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release-please.yml`). На каждый пуш в `main` он обновляет release-PR: версия и `CHANGELOG.md` вычисляются из коммитов по Conventional Commits. Слияние release-PR создаёт тег `vX.Y.Z` и GitHub Release. Релиз один на весь сервис, первая версия — `0.1.0`; конфиг — `release-please-config.json`, текущая версия — `.release-please-manifest.json`. `mise run check:release` проверяет workflow (actionlint) и конфиг по JSON-схеме release-please.
+
 ---
 
 <details>

@@ -20,6 +20,7 @@ mise run web                      # фронтенд :5173, /api проксир�
 mise run gen                      # вся генерация: TypeSpec → OpenAPI → SDK и proto → Go
 mise run check:server             # Go: golangci-lint, gofmt, go test
 mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, сборка
+mise run check:release            # workflow (actionlint) и конфиг release-please (JSON-схема)
 mise run check                    # все проверки (это же запускает CI)
 mise run smoke                    # дымовой тест запущенного сервиса
 mise run fix                      # автоисправление форматирования и линтеров
