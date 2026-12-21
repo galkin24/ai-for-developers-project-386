@@ -63,7 +63,7 @@ mise install
 mise run install
 ```
 
-`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`) и линтеры версий из `mise.toml`.
+`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), Hurl и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker.
 
 ## Разработка
 
@@ -76,6 +76,15 @@ mise run web      # фронтенд: :5173, /api проксируется на 
 
 - `HTTP_PORT`, `GRPC_PORT` — порты REST и gRPC (по умолчанию 8080 и 9090).
 - `APP_NOW` — стартовый момент «сейчас» в RFC 3339, например `APP_NOW=2026-12-21T10:00:00+03:00 mise run server`. Дальше время идёт обычным ходом. Без переменной сервер берёт системное время, некорректное значение останавливает запуск.
+
+## Запуск в Docker
+
+Образ содержит только Go-сервис (REST и gRPC), фронтенд в него не входит.
+
+```bash
+docker build -t calendar .
+docker run --rm -p 8080:8080 -p 9090:9090 calendar
+```
 
 ## Использование
 
@@ -95,6 +104,10 @@ curl http://localhost:8080/api/meeting-types/znakomstvo
 curl http://localhost:8080/api/meeting-types/net-takogo
 # 404 {"code":"not_found","message":"Тип встречи не найден"}
 
+curl http://localhost:8080/api/meeting-types/znakomstvo/slots
+# {"timeZone":"Europe/Moscow","days":[{"date":"2026-12-21","slots":[
+#   {"start":"2026-12-21T10:30:00+03:00","end":"2026-12-21T10:45:00+03:00","available":true}, …]}, …]}
+
 # Владелец создаёт Тип встречи; он сразу появляется в Каталоге
 curl -X POST http://localhost:8080/api/admin/meeting-types \
   -H 'Content-Type: application/json' \
@@ -105,6 +118,8 @@ curl -X POST http://localhost:8080/api/admin/meeting-types \
 # Слаг занят — 409 {"code":"slug_taken","message":"Слаг уже занят другим типом встречи"}
 ```
 
+Календарь Типа встречи (`/api/meeting-types/{slug}/slots`) — всегда 14 дней с сегодняшнего по Москве. Слоты идут с шагом 30 минут внутри Рабочих часов 09:00–18:00 Пн–Пт и начинаются строго позже текущего момента; у выходных `slots` пустой. Моменты — RFC 3339 со смещением `+03:00`, `available: false` — Слот пересекается с Записью. Неизвестный Слаг — 404 `not_found`.
+
 Ошибки API приходят в одном формате `{code, message, fields?}` (ADR-0002): `code` — машинный код (`not_found`, `validation_failed`, …), `message` — текст по-русски, `fields` — ошибки отдельных полей.
 
 ## Проверки
@@ -112,7 +127,7 @@ curl -X POST http://localhost:8080/api/admin/meeting-types \
 ```bash
 mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода, e2e
 mise run e2e      # только браузерные сценарии (Playwright, Chromium)
-mise run smoke    # дымовой тест: сервис поднимается и отвечает
+mise run smoke    # собирает Docker-образ, поднимает контейнер и прогоняет Hurl-сценарии из smoke/
 mise run fix      # автоисправление форматирования и линтеров
 mise run audit    # govulncheck
 ```

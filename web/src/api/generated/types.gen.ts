@@ -5,6 +5,49 @@ export type ClientOptions = {
 };
 
 /**
+ * Календарь: окно из 14 календарных дней со Слотами одного Типа встречи
+ */
+export type Calendar = {
+    /**
+     * Часовой пояс Владельца, в котором считаются все правила
+     */
+    timeZone: 'Europe/Moscow';
+    /**
+     * Ровно 14 дней подряд с сегодняшнего по Москве
+     */
+    days: [
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay,
+        CalendarDay
+    ];
+};
+
+/**
+ * День Календаря
+ */
+export type CalendarDay = {
+    /**
+     * Дата по Москве
+     */
+    date: string;
+    /**
+     * Слоты дня по возрастанию начала. У выходных пусто, прошедшие сегодня старты не приходят
+     */
+    slots: Array<Slot>;
+};
+
+/**
  * Ошибка API (ADR-0002)
  */
 export type Error = {
@@ -128,6 +171,24 @@ export type Owner = {
     bio?: string;
 };
 
+/**
+ * Слот — интервал сетки Календаря [start, end)
+ */
+export type Slot = {
+    /**
+     * Начало, RFC 3339 со смещением +03:00
+     */
+    start: string;
+    /**
+     * Конец, RFC 3339 со смещением +03:00
+     */
+    end: string;
+    /**
+     * false — Слот пересекается с Записью (занят)
+     */
+    available: boolean;
+};
+
 export type ApiCreateMeetingTypeData = {
     body: MeetingTypeCreate;
     path?: never;
@@ -215,6 +276,33 @@ export type ApiGetMeetingTypeResponses = {
 };
 
 export type ApiGetMeetingTypeResponse = ApiGetMeetingTypeResponses[keyof ApiGetMeetingTypeResponses];
+
+export type ApiGetCalendarData = {
+    body?: never;
+    path: {
+        slug: string;
+    };
+    query?: never;
+    url: '/api/meeting-types/{slug}/slots';
+};
+
+export type ApiGetCalendarErrors = {
+    /**
+     * Ресурс не найден
+     */
+    404: Error;
+};
+
+export type ApiGetCalendarError = ApiGetCalendarErrors[keyof ApiGetCalendarErrors];
+
+export type ApiGetCalendarResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Calendar;
+};
+
+export type ApiGetCalendarResponse = ApiGetCalendarResponses[keyof ApiGetCalendarResponses];
 
 export type ApiGetOwnerData = {
     body?: never;
