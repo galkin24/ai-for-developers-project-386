@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 
-import { apiGetOwner, apiListMeetingTypes } from "@/api/generated";
+import { apiGetOwner, apiListMeetingTypes, apiListUpcomingBookings } from "@/api/generated";
 
 import App from "../../App.vue";
 import { createAppRouter } from "../../router";
@@ -11,6 +11,7 @@ vi.mock("@/api/generated", () => ({
   apiGetMeetingType: vi.fn(),
   apiGetOwner: vi.fn(),
   apiListMeetingTypes: vi.fn(),
+  apiListUpcomingBookings: vi.fn(),
 }));
 
 type ListResult = Awaited<ReturnType<typeof apiListMeetingTypes>>;
@@ -25,6 +26,10 @@ async function mountAt(path: string) {
 }
 
 beforeEach(() => {
+  vi.mocked(apiListUpcomingBookings).mockResolvedValue({
+    data: { bookings: [] },
+    error: undefined,
+  } as Awaited<ReturnType<typeof apiListUpcomingBookings>>);
   vi.mocked(apiListMeetingTypes).mockResolvedValue({
     data: { meetingTypes: [] },
     error: undefined,

@@ -73,3 +73,26 @@ export function formatSlot(start: string, end: string): string {
 export function weekdayFromMonday(date: string): number {
   return (dateAsUTC(date).getUTCDay() + 6) % 7;
 }
+
+/** Сегодняшняя дата YYYY-MM-DD по Москве на момент now. */
+export function moscowToday(now: Date = new Date()): string {
+  return dateFormat.format(now);
+}
+
+/** Дата YYYY-MM-DD через n календарных дней после date. */
+export function addDays(date: string, n: number): string {
+  const day = dateAsUTC(date);
+  day.setUTCDate(day.getUTCDate() + n);
+  return day.toISOString().slice(0, 10);
+}
+
+const dayMonthFormat = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: MOSCOW,
+  day: "numeric",
+  month: "long",
+});
+
+/** «20 декабря в 18:05» по Москве для момента RFC 3339. */
+export function formatDayMonthTime(moment: string): string {
+  return `${dayMonthFormat.format(new Date(moment))} в ${formatTime(moment)}`;
+}
