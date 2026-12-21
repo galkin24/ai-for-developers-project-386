@@ -17,6 +17,7 @@ web/    Vue 3 + Vite, SDK из OpenAPI в web/src/api/generated
 mise install && mise run install  # инструменты и зависимости
 mise run server                   # бэкенд: REST :8080, gRPC :9090
 mise run web                      # фронтенд :5173, /api проксируется на бэкенд
+mise run gen                      # вся генерация: TypeSpec → OpenAPI → SDK и proto → Go
 mise run check:server             # Go: golangci-lint, gofmt, go test
 mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, сборка
 mise run check                    # все проверки (это же запускает CI)
@@ -27,7 +28,10 @@ mise run fix                      # автоисправление формат�
 ## Правила
 
 - Перед завершением изменения запусти `mise run check` и добейся зелёного результата.
-- Не редактируй сгенерированные файлы руками: `api/generated`, `web/src/api/generated`, `server/gen`. Перегенерируй их через `mise run api:build`, `mise run sdk:build`, `mise run proto:build`.
+- Генерируемые пути: `api/generated` (OpenAPI из `api/main.tsp`), `web/src/api/generated` (SDK из OpenAPI), `server/gen` (Go из `proto/`). Не редактируй их руками: меняй источник и запускай `mise run gen`, результат коммить. `mise run check` падает на изменённых и на новых незакоммиченных файлах в этих путях.
+- Порядок изменения контракта: `api/main.tsp` и `proto/` → `mise run gen` → код сервера и фронтенда.
+- Ошибки API — по ADR-0002 (`{code, message, fields?}`): gRPC-сервисы возвращают их через `server/internal/apierr`, а не `status.Error` напрямую.
+- API-тесты бэкенда пиши через `server/internal/apitest`: он поднимает приложение в процессе и сверяет каждый ответ с `api/generated/openapi.yaml`.
 - Не отключай правила линтеров, чтобы прошел билд. Исключение — узкое (путь и правило), с причиной и решением человека.
 - Версии инструментов меняются только в `mise.toml` (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
 - Скиллы из `.claude/skills` (набор mattpocock/skills) не правь руками: обновляй через `npx skills@latest update`, версии фиксирует `skills-lock.json`.

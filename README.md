@@ -83,7 +83,15 @@ curl http://localhost:8080/api/owner
 
 curl http://localhost:8080/api/meeting-types
 # {"meetingTypes":[{"id":"…","slug":"znakomstvo","name":"Знакомство","description":"…","durationMinutes":15}, …]}
+
+curl http://localhost:8080/api/meeting-types/znakomstvo
+# {"id":"…","slug":"znakomstvo","name":"Знакомство","description":"…","durationMinutes":15}
+
+curl http://localhost:8080/api/meeting-types/net-takogo
+# 404 {"code":"not_found","message":"Тип встречи не найден"}
 ```
+
+Ошибки API приходят в одном формате `{code, message, fields?}` (ADR-0002): `code` — машинный код (`not_found`, `validation_failed`, …), `message` — текст по-русски, `fields` — ошибки отдельных полей.
 
 ## Проверки
 
@@ -94,7 +102,7 @@ mise run fix      # автоисправление форматирования 
 mise run audit    # govulncheck
 ```
 
-Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) коммитятся, а `mise run check` падает, если они устарели.
+Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) создаются одной командой `mise run gen` и коммитятся, а `mise run check` падает, если они устарели или не закоммичены.
 
 ---
 
