@@ -2,7 +2,12 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 
-import { apiCreateMeetingType, apiListMeetingTypes, type MeetingType } from "@/api/generated";
+import {
+  apiCreateMeetingType,
+  apiListMeetingTypes,
+  apiUpdateMeetingType,
+  type MeetingType,
+} from "@/api/generated";
 
 import App from "../../../App.vue";
 import { createAppRouter } from "../../../router";
@@ -12,10 +17,12 @@ vi.mock("@/api/generated", () => ({
   apiGetMeetingType: vi.fn(),
   apiGetOwner: vi.fn(),
   apiListMeetingTypes: vi.fn(),
+  apiUpdateMeetingType: vi.fn(),
 }));
 
 type ListResult = Awaited<ReturnType<typeof apiListMeetingTypes>>;
 type CreateResult = Awaited<ReturnType<typeof apiCreateMeetingType>>;
+type UpdateResult = Awaited<ReturnType<typeof apiUpdateMeetingType>>;
 
 const konsultaciya: MeetingType = {
   id: "5d2c8e71-3a4b-4f6c-8e9d-1b2a3c4d5e62",
@@ -97,13 +104,36 @@ async function openCreateDialog(page: VueWrapper) {
   await flushPromises();
 }
 
-async function submit() {
+/** Видимая кнопка окна: шаги правки переключаются через v-show, скрытые кнопки остаются в DOM. */
+async function clickInDialog(text: string) {
   const button = Array.from(dialog().querySelectorAll("button")).find(
-    (b) => b.textContent?.trim() === "Создать",
+    (b) => b.textContent?.trim() === text && b.closest('[style*="display: none"]') === null,
   );
-  if (!button) throw new Error("нет кнопки «Создать»");
+  if (!button) throw new Error(`нет кнопки «${text}»`);
   button.click();
   await flushPromises();
+}
+
+async function submit() {
+  await clickInDialog("Создать");
+}
+
+function updateOk(meetingType: MeetingType): UpdateResult {
+  return { data: meetingType, error: undefined } as UpdateResult;
+}
+
+async function openEditDialog(page: VueWrapper, name: string) {
+  const item = page
+    .findAll('[data-testid="admin-meeting-type"]')
+    .find((i) => i.find("h3").text() === name);
+  if (!item) throw new Error(`нет Типа встречи «${name}»`);
+  await item.get('[data-testid="edit-meeting-type"]').trigger("click");
+  await flushPromises();
+}
+
+function slugChangeConfirm(): HTMLElement | null {
+  const el = document.querySelector<HTMLElement>('[data-testid="slug-change-confirm"]');
+  return el && el.style.display !== "none" ? el : null;
 }
 
 beforeEach(() => {
@@ -230,5 +260,106 @@ describe("Создание Типа встречи", () => {
       ["90", "1 ч 30 мин"],
       ["120", "2 ч"],
     ]);
+  });
+});
+
+describe("Правка Типа встречи", () => {
+  it("открывает форму с текущими полями, длительность только для чтения", async () => {
+    const page = await mountPage();
+    await openEditDialog(page, "Консультация");
+
+    expect(dialog().textContent).toContain("Изменить тип встречи");
+    expect(field("Название").value).toBe("Консультация");
+    expect(field("Слаг").value).toBe("konsultaciya");
+    expect(field("Описание").value).toBe("Разберём ваш вопрос.");
+    const duration = field("Длительность");
+    expect(duration).toBeInstanceOf(HTMLInputElement);
+    expect(duration.value).toBe("30 мин");
+    expect(duration.hasAttribute("readonly")).toBe(true);
+  });
+
+  it("сохраняет без диалога, если Слаг не менялся", async () => {
+    const page = await mountPage();
+    await openEditDialog(page, "Консультация");
+
+    await type("Название", "Консультация+");
+    const updated = { ...konsultaciya, name: "Консультация+" };
+    vi.mocked(apiUpdateMeetingType).mockResolvedValue(updateOk(updated));
+    vi.mocked(apiListMeetingTypes).mockResolvedValue(listOk([updated]));
+    await clickInDialog("Сохранить");
+
+    expect(slugChangeConfirm()).toBeNull();
+    expect(apiUpdateMeetingType).toHaveBeenCalledWith({
+      path: { id: konsultaciya.id },
+      body: { slug: "konsultaciya", name: "Консультация+", description: "Разберём ваш вопрос." },
+    });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(page.find('[data-testid="admin-meeting-type"] h3').text()).toBe("Консультация+");
+  });
+
+  it("при смене Слага показывает старую и новую ссылку и сохраняет после подтверждения", async () => {
+    const page = await mountPage();
+    await openEditDialog(page, "Консультация");
+
+    await type("Слаг", "konsultaciya-pro");
+    await clickInDialog("Сохранить");
+
+    const confirm = slugChangeConfirm();
+    expect(confirm).not.toBeNull();
+    expect(confirm!.querySelector('[data-testid="old-link"]')?.textContent).toContain(
+      "/book/konsultaciya",
+    );
+    expect(confirm!.querySelector('[data-testid="new-link"]')?.textContent).toContain(
+      "/book/konsultaciya-pro",
+    );
+    expect(dialog().textContent).toContain("Разосланные ссылки перестанут работать");
+    expect(apiUpdateMeetingType).not.toHaveBeenCalled();
+
+    const updated = { ...konsultaciya, slug: "konsultaciya-pro" };
+    vi.mocked(apiUpdateMeetingType).mockResolvedValue(updateOk(updated));
+    vi.mocked(apiListMeetingTypes).mockResolvedValue(listOk([updated]));
+    await clickInDialog("Сменить Слаг");
+
+    expect(apiUpdateMeetingType).toHaveBeenCalledWith({
+      path: { id: konsultaciya.id },
+      body: {
+        slug: "konsultaciya-pro",
+        name: "Консультация",
+        description: "Разберём ваш вопрос.",
+      },
+    });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(page.find('a[href="/book/konsultaciya-pro"]').exists()).toBe(true);
+  });
+
+  it("«Назад» в диалоге смены Слага возвращает к форме без сохранения", async () => {
+    const page = await mountPage();
+    await openEditDialog(page, "Консультация");
+
+    await type("Слаг", "konsultaciya-pro");
+    await clickInDialog("Сохранить");
+    await clickInDialog("Назад");
+
+    expect(slugChangeConfirm()).toBeNull();
+    expect(field("Слаг").value).toBe("konsultaciya-pro");
+    expect(apiUpdateMeetingType).not.toHaveBeenCalled();
+  });
+
+  it("показывает slug_taken у поля Слага после подтверждения", async () => {
+    const page = await mountPage();
+    await openEditDialog(page, "Консультация");
+
+    await type("Слаг", "audit-koda");
+    await clickInDialog("Сохранить");
+    vi.mocked(apiUpdateMeetingType).mockResolvedValue({
+      data: undefined,
+      error: { code: "slug_taken", message: "Слаг уже занят другим типом встречи" },
+      response: new Response(null, { status: 409 }),
+    } as unknown as UpdateResult);
+    await clickInDialog("Сменить Слаг");
+
+    expect(slugChangeConfirm()).toBeNull();
+    expect(fieldError("Слаг")).toBe("Слаг уже занят другим типом встречи");
+    expect(field("Слаг").value).toBe("audit-koda");
   });
 });

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 
 import {
   apiCreateMeetingType,
   apiListMeetingTypes,
+  apiUpdateMeetingType,
   type MeetingType,
   type MeetingTypeCreate,
+  type MeetingTypeUpdate,
 } from "@/api/generated";
 import MeetingTypeForm from "@/components/admin/MeetingTypeForm.vue";
 import { Button } from "@/components/ui/button";
@@ -47,16 +49,30 @@ onMounted(load);
 const dialogOpen = ref(false);
 const submitting = ref(false);
 const formErrors = ref<FormErrors>({ fields: {} });
+/** Тип встречи, который правится; undefined — окно создания. */
+const editing = ref<MeetingType>();
+/** Правка со сменой Слага, ждущая подтверждения (ADR-0001: старая ссылка перестанет работать). */
+const pendingSlugChange = ref<MeetingTypeUpdate>();
+/** Новый ключ — новая форма: поля заново берутся из Типа встречи при каждом открытии. */
+const formKey = ref(0);
 
-function openCreate() {
+const dialogTitle = computed(() => {
+  if (pendingSlugChange.value) return "Сменить Слаг?";
+  return editing.value ? "Изменить тип встречи" : "Новый тип встречи";
+});
+
+function openDialog(meetingType?: MeetingType) {
+  editing.value = meetingType;
+  pendingSlugChange.value = undefined;
   formErrors.value = { fields: {} };
+  formKey.value += 1;
   dialogOpen.value = true;
 }
 
-async function create(values: MeetingTypeCreate) {
+async function save(request: () => Promise<{ data?: unknown; error?: unknown }>) {
   submitting.value = true;
   try {
-    const { data, error } = await apiCreateMeetingType({ body: values });
+    const { data, error } = await request();
     if (data) {
       dialogOpen.value = false;
       await load();
@@ -67,6 +83,35 @@ async function create(values: MeetingTypeCreate) {
     formErrors.value = toFormErrors(error);
   } finally {
     submitting.value = false;
+    pendingSlugChange.value = undefined;
+  }
+}
+
+function onSubmit(values: MeetingTypeCreate) {
+  const meetingType = editing.value;
+  if (!meetingType) {
+    void save(() => apiCreateMeetingType({ body: values }));
+    return;
+  }
+  const update: MeetingTypeUpdate = {
+    slug: values.slug,
+    name: values.name,
+    description: values.description,
+  };
+  if (update.slug === meetingType.slug) {
+    void saveUpdate(meetingType, update);
+  } else {
+    pendingSlugChange.value = update;
+  }
+}
+
+function saveUpdate(meetingType: MeetingType, body: MeetingTypeUpdate) {
+  return save(() => apiUpdateMeetingType({ path: { id: meetingType.id }, body }));
+}
+
+function confirmSlugChange() {
+  if (editing.value && pendingSlugChange.value) {
+    void saveUpdate(editing.value, pendingSlugChange.value);
   }
 }
 </script>
@@ -79,7 +124,7 @@ async function create(values: MeetingTypeCreate) {
   >
     <div class="flex items-center justify-between gap-4">
       <h2 id="meeting-types-title" class="text-lg font-medium">Типы встреч</h2>
-      <Button @click="openCreate">Новый тип</Button>
+      <Button @click="openDialog()">Новый тип</Button>
     </div>
 
     <div v-if="state.status === 'loading'" class="grid gap-3">
@@ -108,9 +153,20 @@ async function create(values: MeetingTypeCreate) {
       >
         <div class="flex items-baseline justify-between gap-4">
           <h3 class="font-medium">{{ meetingType.name }}</h3>
-          <span class="text-muted-foreground shrink-0 text-sm">
-            {{ formatDuration(meetingType.durationMinutes) }}
-          </span>
+          <div class="flex shrink-0 items-baseline gap-3">
+            <span class="text-muted-foreground text-sm">
+              {{ formatDuration(meetingType.durationMinutes) }}
+            </span>
+            <Button
+              data-testid="edit-meeting-type"
+              variant="outline"
+              size="sm"
+              :aria-label="`Изменить «${meetingType.name}»`"
+              @click="openDialog(meetingType)"
+            >
+              Изменить
+            </Button>
+          </div>
         </div>
         <RouterLink
           :to="{ name: 'calendar', params: { slug: meetingType.slug } }"
@@ -124,19 +180,54 @@ async function create(values: MeetingTypeCreate) {
     <Dialog v-model:open="dialogOpen">
       <DialogContent class="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Новый тип встречи</DialogTitle>
-          <DialogDescription>Тип сразу появится в каталоге для Гостей.</DialogDescription>
+          <DialogTitle>{{ dialogTitle }}</DialogTitle>
+          <DialogDescription v-if="pendingSlugChange">
+            Разосланные ссылки перестанут работать: по старой ссылке Гости увидят «не найдено».
+          </DialogDescription>
+          <DialogDescription v-else-if="editing">
+            Изменения сразу увидят Гости. Уже созданные Записи сохранят прежние название и описание.
+          </DialogDescription>
+          <DialogDescription v-else>Тип сразу появится в каталоге для Гостей.</DialogDescription>
         </DialogHeader>
-        <p v-if="formErrors.message" role="alert" class="text-destructive text-sm">
-          {{ formErrors.message }}
-        </p>
-        <MeetingTypeForm
-          :errors="formErrors.fields"
-          :submitting="submitting"
-          submit-label="Создать"
-          @submit="create"
-          @cancel="dialogOpen = false"
-        />
+
+        <div
+          v-if="editing && pendingSlugChange"
+          data-testid="slug-change-confirm"
+          class="flex flex-col gap-4"
+        >
+          <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt class="text-muted-foreground">Было</dt>
+            <dd data-testid="old-link" class="break-all line-through">/book/{{ editing.slug }}</dd>
+            <dt class="text-muted-foreground">Станет</dt>
+            <dd data-testid="new-link" class="break-all font-medium">
+              /book/{{ pendingSlugChange.slug }}
+            </dd>
+          </dl>
+          <div class="flex justify-end gap-2">
+            <Button type="button" variant="outline" @click="pendingSlugChange = undefined">
+              Назад
+            </Button>
+            <Button type="button" :disabled="submitting" @click="confirmSlugChange">
+              Сменить Слаг
+            </Button>
+          </div>
+        </div>
+
+        <!-- Форма скрыта, а не удалена, пока Владелец подтверждает смену Слага: «Назад» вернёт введённое. -->
+        <div v-show="!pendingSlugChange" class="flex flex-col gap-4">
+          <p v-if="formErrors.message" role="alert" class="text-destructive text-sm">
+            {{ formErrors.message }}
+          </p>
+          <MeetingTypeForm
+            :key="formKey"
+            :meeting-type="editing"
+            :errors="formErrors.fields"
+            :submitting="submitting"
+            :submit-label="editing ? 'Сохранить' : 'Создать'"
+            @submit="onSubmit"
+            @cancel="dialogOpen = false"
+          />
+        </div>
       </DialogContent>
     </Dialog>
   </section>
