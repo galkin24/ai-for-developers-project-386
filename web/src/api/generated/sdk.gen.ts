@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
+import type { ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,21 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Создание Типа встречи
+ *
+ * Владелец создаёт Тип встречи; он сразу появляется в Каталоге.
+ * Ошибки полей и неизвестные поля в теле — 400 `validation_failed`, Слаг занят — 409 `slug_taken`.
+ */
+export const apiCreateMeetingType = <ThrowOnError extends boolean = false>(options: Options<ApiCreateMeetingTypeData, ThrowOnError>): RequestResult<ApiCreateMeetingTypeResponses, ApiCreateMeetingTypeErrors, ThrowOnError> => (options.client ?? client).post<ApiCreateMeetingTypeResponses, ApiCreateMeetingTypeErrors, ThrowOnError>({
+    url: '/api/admin/meeting-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Проверка работоспособности

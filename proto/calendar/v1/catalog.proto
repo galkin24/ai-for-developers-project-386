@@ -20,6 +20,15 @@ service CatalogService {
       response_body: "meeting_type"
     };
   }
+
+  // CreateMeetingType создаёт тип встречи (раздел Владельца); REST отвечает 201.
+  rpc CreateMeetingType(CreateMeetingTypeRequest) returns (CreateMeetingTypeResponse) {
+    option (google.api.http) = {
+      post: "/api/admin/meeting-types"
+      body: "*"
+      response_body: "meeting_type"
+    };
+  }
 }
 
 message ListMeetingTypesRequest {}
@@ -33,6 +42,18 @@ message GetMeetingTypeRequest {
 }
 
 message GetMeetingTypeResponse {
+  MeetingType meeting_type = 1;
+}
+
+message CreateMeetingTypeRequest {
+  string slug = 1;
+  string name = 2;
+  string description = 3;
+  // Длительность в минутах: 15, 30, 45, 60, 90 или 120.
+  int32 duration_minutes = 4;
+}
+
+message CreateMeetingTypeResponse {
   MeetingType meeting_type = 1;
 }
 

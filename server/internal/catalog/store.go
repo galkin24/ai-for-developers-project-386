@@ -53,6 +53,21 @@ func (s *Store) MeetingTypes() []MeetingType {
 	return result
 }
 
+// Add добавляет Тип встречи. Слаг занят другим Типом встречи — ErrDuplicateSlug.
+// Проверка и вставка идут под одной блокировкой: одновременные запросы не займут один Слаг дважды.
+func (s *Store) Add(mt MeetingType) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, existing := range s.meetingTypes {
+		if existing.Slug == mt.Slug {
+			return ErrDuplicateSlug
+		}
+	}
+	s.meetingTypes = append(s.meetingTypes, mt)
+	return nil
+}
+
 // MeetingTypeBySlug ищет Тип встречи по Слагу; ok = false, если такого Слага нет.
 func (s *Store) MeetingTypeBySlug(slug string) (mt MeetingType, ok bool) {
 	s.mu.RLock()

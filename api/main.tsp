@@ -30,6 +30,15 @@ namespace Api {
   @route("/meeting-types/{slug}")
   op getMeetingType(@path slug: string): MeetingType | NotFoundError;
 
+  @summary("Создание Типа встречи")
+  @doc("""
+    Владелец создаёт Тип встречи; он сразу появляется в Каталоге.
+    Ошибки полей и неизвестные поля в теле — 400 `validation_failed`, Слаг занят — 409 `slug_taken`.
+    """)
+  @post
+  @route("/admin/meeting-types")
+  op createMeetingType(@body body: MeetingTypeCreate): CreatedMeetingType | ValidationError | ConflictError;
+
   @summary("Профиль Владельца")
   @get
   @route("/owner")
@@ -72,6 +81,42 @@ model MeetingType {
   @doc("Длительность в минутах")
   @minValue(1)
   durationMinutes: int32;
+}
+
+@doc("Длительность Типа встречи в минутах")
+union MeetingTypeDuration {
+  15,
+  30,
+  45,
+  60,
+  90,
+  120,
+}
+
+@doc("Новый Тип встречи. Других полей в теле быть не должно.")
+model MeetingTypeCreate {
+  @doc("Слаг по ADR-0001: a-z, 0-9 и одиночные дефисы, 3–64 символа, уникален среди типов встреч")
+  @minLength(3)
+  @maxLength(64)
+  @pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
+  slug: string;
+
+  @doc("Название: 1–100 символов после обрезки пробелов по краям")
+  @maxLength(100)
+  name: string;
+
+  @doc("Описание: 0–500 символов")
+  @maxLength(500)
+  description: string;
+
+  @doc("Длительность в минутах")
+  durationMinutes: MeetingTypeDuration;
+}
+
+@doc("Тип встречи создан")
+model CreatedMeetingType {
+  @statusCode statusCode: 201;
+  @body body: MeetingType;
 }
 
 @doc("Каталог типов встреч")
@@ -123,5 +168,19 @@ model Error {
 @error
 model NotFoundError {
   @statusCode statusCode: 404;
+  @body body: Error;
+}
+
+@doc("Нарушены правила полей запроса или в теле есть неизвестные поля")
+@error
+model ValidationError {
+  @statusCode statusCode: 400;
+  @body body: Error;
+}
+
+@doc("Конфликт с существующими данными: `slug_taken` или `slot_taken`")
+@error
+model ConflictError {
+  @statusCode statusCode: 409;
   @body body: Error;
 }

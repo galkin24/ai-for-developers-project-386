@@ -78,6 +78,33 @@ export type MeetingType = {
 };
 
 /**
+ * Новый Тип встречи. Других полей в теле быть не должно.
+ */
+export type MeetingTypeCreate = {
+    /**
+     * Слаг по ADR-0001: a-z, 0-9 и одиночные дефисы, 3–64 символа, уникален среди типов встреч
+     */
+    slug: string;
+    /**
+     * Название: 1–100 символов после обрезки пробелов по краям
+     */
+    name: string;
+    /**
+     * Описание: 0–500 символов
+     */
+    description: string;
+    /**
+     * Длительность в минутах
+     */
+    durationMinutes: MeetingTypeDuration;
+};
+
+/**
+ * Длительность Типа встречи в минутах
+ */
+export type MeetingTypeDuration = 15 | 30 | 45 | 60 | 90 | 120;
+
+/**
  * Каталог типов встреч
  */
 export type MeetingTypeList = {
@@ -100,6 +127,35 @@ export type Owner = {
      */
     bio?: string;
 };
+
+export type ApiCreateMeetingTypeData = {
+    body: MeetingTypeCreate;
+    path?: never;
+    query?: never;
+    url: '/api/admin/meeting-types';
+};
+
+export type ApiCreateMeetingTypeErrors = {
+    /**
+     * Нарушены правила полей запроса или в теле есть неизвестные поля
+     */
+    400: Error;
+    /**
+     * Конфликт с существующими данными: `slug_taken` или `slot_taken`
+     */
+    409: Error;
+};
+
+export type ApiCreateMeetingTypeError = ApiCreateMeetingTypeErrors[keyof ApiCreateMeetingTypeErrors];
+
+export type ApiCreateMeetingTypeResponses = {
+    /**
+     * Тип встречи создан
+     */
+    201: MeetingType;
+};
+
+export type ApiCreateMeetingTypeResponse = ApiCreateMeetingTypeResponses[keyof ApiCreateMeetingTypeResponses];
 
 export type ApiGetHealthData = {
     body?: never;

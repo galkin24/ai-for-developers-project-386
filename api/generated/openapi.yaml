@@ -5,6 +5,39 @@ info:
   description: 'Сервис записи на звонок: типы встреч, свободные слоты и бронирования.'
 tags: []
 paths:
+  /api/admin/meeting-types:
+    post:
+      operationId: Api_createMeetingType
+      summary: Создание Типа встречи
+      description: |-
+        Владелец создаёт Тип встречи; он сразу появляется в Каталоге.
+        Ошибки полей и неизвестные поля в теле — 400 `validation_failed`, Слаг занят — 409 `slug_taken`.
+      parameters: []
+      responses:
+        '201':
+          description: Тип встречи создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: Нарушены правила полей запроса или в теле есть неизвестные поля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTypeCreate'
   /api/health:
     get:
       operationId: Api_getHealth
@@ -151,6 +184,43 @@ components:
           minimum: 1
           description: Длительность в минутах
       description: Тип встречи, которую предлагает Владелец
+    MeetingTypeCreate:
+      type: object
+      required:
+        - slug
+        - name
+        - description
+        - durationMinutes
+      properties:
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: 'Слаг по ADR-0001: a-z, 0-9 и одиночные дефисы, 3–64 символа, уникален среди типов встреч'
+        name:
+          type: string
+          maxLength: 100
+          description: 'Название: 1–100 символов после обрезки пробелов по краям'
+        description:
+          type: string
+          maxLength: 500
+          description: 'Описание: 0–500 символов'
+        durationMinutes:
+          allOf:
+            - $ref: '#/components/schemas/MeetingTypeDuration'
+          description: Длительность в минутах
+      description: Новый Тип встречи. Других полей в теле быть не должно.
+    MeetingTypeDuration:
+      type: number
+      enum:
+        - 15
+        - 30
+        - 45
+        - 60
+        - 90
+        - 120
+      description: Длительность Типа встречи в минутах
     MeetingTypeList:
       type: object
       required:
