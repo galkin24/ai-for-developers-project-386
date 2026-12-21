@@ -52,6 +52,23 @@ export function dayOfMonth(date: string): number {
   return dateAsUTC(date).getUTCDate();
 }
 
+const dateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: MOSCOW,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Дата YYYY-MM-DD по Москве для момента RFC 3339. */
+export function moscowDate(moment: string): string {
+  return dateFormat.format(new Date(moment));
+}
+
+/** «Среда, 23 декабря, 10:00–11:00» по Москве. */
+export function formatSlot(start: string, end: string): string {
+  return `${formatDayLabel(moscowDate(start))}, ${formatInterval(start, end)}`;
+}
+
 /** День недели с понедельника: 0 — Пн, 6 — Вс. */
 export function weekdayFromMonday(date: string): number {
   return (dateAsUTC(date).getUTCDay() + 6) % 7;

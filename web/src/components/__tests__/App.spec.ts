@@ -14,6 +14,7 @@ import App from "../../App.vue";
 import { createAppRouter } from "../../router";
 
 vi.mock("@/api/generated", () => ({
+  apiCreateBooking: vi.fn(),
   // Календарь проверяется в BookingCalendar.spec.ts; здесь он просто не загружается.
   apiGetCalendar: vi.fn(() => new Promise(() => {})),
   apiGetMeetingType: vi.fn(),
