@@ -17,6 +17,7 @@ description = "Установить зависимости API и фронтен
 run = [
   "cd api && pnpm install",
   "cd web && pnpm install",
+  "cd web && pnpm exec playwright install ${CI:+--with-deps} --only-shell chromium",
 ]
 
 [tasks.server]
@@ -115,6 +116,20 @@ run = [
   "mise run check:generated",
   "mise run check:web",
   "mise run check:server",
+  "mise run e2e",
+]
+
+[tasks.e2e]
+description = "Браузерные сценарии Playwright против настоящего сервера с APP_NOW"
+dir = "web"
+run = [
+  """
+  if grep -rnE '\\.(route|routeFromHAR|routeWebSocket)\\(' e2e; then
+    echo "e2e: ответы API не подменяются — сценарии ходят в настоящий сервер" >&2
+    exit 1
+  fi
+  """,
+  "pnpm exec playwright test",
 ]
 
 [tasks.smoke]

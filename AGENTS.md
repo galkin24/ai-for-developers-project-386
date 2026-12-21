@@ -21,7 +21,8 @@ mise run gen                      # вся генерация: TypeSpec → Open
 mise run check:server             # Go: golangci-lint, gofmt, go test
 mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, сборка
 mise run check:release            # workflow (actionlint) и конфиг release-please (JSON-схема)
-mise run check                    # все проверки (это же запускает CI)
+mise run e2e                      # браузерные сценарии Playwright против настоящего сервера
+mise run check                    # все проверки, включая e2e (это же запускает CI)
 mise run smoke                    # дымовой тест запущенного сервиса
 mise run fix                      # автоисправление форматирования и линтеров
 ```
@@ -33,6 +34,7 @@ mise run fix                      # автоисправление формат�
 - Порядок изменения контракта: `api/main.tsp` и `proto/` → `mise run gen` → код сервера и фронтенда.
 - Ошибки API — по ADR-0002 (`{code, message, fields?}`): gRPC-сервисы возвращают их через `server/internal/apierr`, а не `status.Error` напрямую.
 - API-тесты бэкенда пиши через `server/internal/apitest`: он поднимает приложение в процессе и сверяет каждый ответ с `api/generated/openapi.yaml`.
+- Браузерные сценарии (`web/e2e`) не подменяют ответы API (`page.route` и т. п. запрещены проверкой). Эндпоинта сброса нет: сценарий, который создаёт данные, работает в своём дне (`scenarioDay` из `web/e2e/support/days.ts`, реестр дней там же) или со своим Типом встречи.
 - Не отключай правила линтеров, чтобы прошел билд. Исключение — узкое (путь и правило), с причиной и решением человека.
 - Версии инструментов меняются только в `mise.toml` (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
 - Скиллы из `.claude/skills` (набор mattpocock/skills) не правь руками: обновляй через `npx skills@latest update`, версии фиксирует `skills-lock.json`.

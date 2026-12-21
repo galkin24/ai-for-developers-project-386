@@ -107,11 +107,14 @@ curl http://localhost:8080/api/meeting-types/znakomstvo/slots
 ## Проверки
 
 ```bash
-mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода
+mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода, e2e
+mise run e2e      # только браузерные сценарии (Playwright, Chromium)
 mise run smoke    # дымовой тест: сервис поднимается и отвечает
 mise run fix      # автоисправление форматирования и линтеров
 mise run audit    # govulncheck
 ```
+
+`mise run e2e` сам поднимает Go-сервер с фиксированным `APP_NOW` и `vite preview` с прокси `/api` на отдельных портах (18080/19090 и 14173), прогоняет сценарии из `web/e2e` и гасит оба процесса. Ответы API в сценариях не подменяются. Chromium ставит `mise run install`.
 
 Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) создаются одной командой `mise run gen` и коммитятся, а `mise run check` падает, если они устарели или не закоммичены.
 
