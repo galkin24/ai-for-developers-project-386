@@ -6,6 +6,8 @@ buf = "1.75.0"
 gh = "2.106.1"
 golangci-lint = "2.15.0"
 hurl = "8.1.0"
+actionlint = "1.7.12"
+jsonschema = "17.3.3"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"
 "go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "1.6.2"
@@ -16,6 +18,7 @@ description = "Установить зависимости API и фронтен
 run = [
   "cd api && pnpm install",
   "cd web && pnpm install",
+  "cd web && pnpm exec playwright install ${CI:+--with-deps} --only-shell chromium",
 ]
 
 [tasks.server]
@@ -71,6 +74,20 @@ run = [
   """,
 ]
 
+[tasks."check:release"]
+description = "Проверить workflow GitHub Actions и конфиг release-please"
+run = [
+  "actionlint",
+  """
+  set -eu
+  schema_dir="$(mktemp -d)"
+  trap 'rm -rf "$schema_dir"' EXIT
+  schema_url="$(jq -r '."$schema"' release-please-config.json)"
+  curl -fsSL "$schema_url" -o "$schema_dir/config.json"
+  jsonschema validate "$schema_dir/config.json" release-please-config.json
+  """,
+]
+
 [tasks."check:web"]
 description = "Линтеры, форматирование, типы, тесты и сборка фронтенда"
 dir = "web"
@@ -96,9 +113,24 @@ description = "Все проверки проекта"
 run = [
   "mise run install",
   "mise run check:proto",
+  "mise run check:release",
   "mise run check:generated",
   "mise run check:web",
   "mise run check:server",
+  "mise run e2e",
+]
+
+[tasks.e2e]
+description = "Браузерные сценарии Playwright против настоящего сервера с APP_NOW"
+dir = "web"
+run = [
+  """
+  if grep -rnE '\\.(route|routeFromHAR|routeWebSocket)\\(' e2e; then
+    echo "e2e: ответы API не подменяются — сценарии ходят в настоящий сервер" >&2
+    exit 1
+  fi
+  """,
+  "pnpm exec playwright test",
 ]
 
 [tasks.smoke]

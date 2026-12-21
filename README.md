@@ -72,6 +72,11 @@ mise run server   # бэкенд: REST на :8080, gRPC на :9090
 mise run web      # фронтенд: :5173, /api проксируется на бэкенд
 ```
 
+Переменные окружения бэкенда:
+
+- `HTTP_PORT`, `GRPC_PORT` — порты REST и gRPC (по умолчанию 8080 и 9090).
+- `APP_NOW` — стартовый момент «сейчас» в RFC 3339, например `APP_NOW=2026-12-21T10:00:00+03:00 mise run server`. Дальше время идёт обычным ходом. Без переменной сервер берёт системное время, некорректное значение останавливает запуск.
+
 ## Запуск в Docker
 
 Образ содержит только Go-сервис (REST и gRPC), фронтенд в него не входит.
@@ -105,13 +110,20 @@ curl http://localhost:8080/api/meeting-types/net-takogo
 ## Проверки
 
 ```bash
-mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода
+mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода, e2e
+mise run e2e      # только браузерные сценарии (Playwright, Chromium)
 mise run smoke    # собирает Docker-образ, поднимает контейнер и прогоняет Hurl-сценарии из smoke/
 mise run fix      # автоисправление форматирования и линтеров
 mise run audit    # govulncheck
 ```
 
+`mise run e2e` сам поднимает Go-сервер с фиксированным `APP_NOW` и `vite preview` с прокси `/api` на отдельных портах (18080/19090 и 14173), прогоняет сценарии из `web/e2e` и гасит оба процесса. Ответы API в сценариях не подменяются. Chromium ставит `mise run install`.
+
 Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) создаются одной командой `mise run gen` и коммитятся, а `mise run check` падает, если они устарели или не закоммичены.
+
+## Релизы
+
+Релизы собирает [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release-please.yml`). На каждый пуш в `main` он обновляет release-PR: версия и `CHANGELOG.md` вычисляются из коммитов по Conventional Commits. Слияние release-PR создаёт тег `vX.Y.Z` и GitHub Release. Релиз один на весь сервис, первая версия — `0.1.0`; конфиг — `release-please-config.json`, текущая версия — `.release-please-manifest.json`. `mise run check:release` проверяет workflow (actionlint) и конфиг по JSON-схеме release-please.
 
 ---
 
