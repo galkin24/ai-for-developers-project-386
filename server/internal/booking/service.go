@@ -77,6 +77,18 @@ func (s *Service) CreateBooking(
 	return &calendarv1.CreateBookingResponse{Booking: bookingToProto(b)}, nil
 }
 
+// ListUpcomingBookings отдаёт Предстоящие встречи Владельца.
+func (s *Service) ListUpcomingBookings(
+	_ context.Context, _ *calendarv1.ListUpcomingBookingsRequest,
+) (*calendarv1.ListUpcomingBookingsResponse, error) {
+	upcoming := s.store.Upcoming()
+	bookings := make([]*calendarv1.Booking, 0, len(upcoming))
+	for _, b := range upcoming {
+		bookings = append(bookings, bookingToProto(b))
+	}
+	return &calendarv1.ListUpcomingBookingsResponse{Bookings: bookings}, nil
+}
+
 const (
 	msgValidation   = "Проверьте поля Записи"
 	msgStartFormat  = "Начало должно быть моментом в формате RFC 3339"

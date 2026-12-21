@@ -6,7 +6,7 @@ import "google/api/annotations.proto";
 
 option go_package = "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1";
 
-// BookingService — Бронирование: Календарь Типа встречи и Запись Гостя.
+// BookingService — Бронирование: Календарь Типа встречи, Запись Гостя и Предстоящие встречи.
 service BookingService {
   // GetCalendar возвращает Календарь Типа встречи по Слагу; неизвестный Слаг — NOT_FOUND.
   rpc GetCalendar(GetCalendarRequest) returns (GetCalendarResponse) {
@@ -25,6 +25,12 @@ service BookingService {
       body: "*"
       response_body: "booking"
     };
+  }
+
+  // ListUpcomingBookings возвращает Предстоящие встречи Владельца: Записи по всем Типам встреч
+  // с концом позже «сейчас», по началу по возрастанию.
+  rpc ListUpcomingBookings(ListUpcomingBookingsRequest) returns (ListUpcomingBookingsResponse) {
+    option (google.api.http) = {get: "/api/admin/bookings"};
   }
 }
 
@@ -72,6 +78,12 @@ message CreateBookingRequest {
 
 message CreateBookingResponse {
   Booking booking = 1;
+}
+
+message ListUpcomingBookingsRequest {}
+
+message ListUpcomingBookingsResponse {
+  repeated Booking bookings = 1;
 }
 
 // Booking — Запись: интервал [start, end), который Гость занял по Типу встречи.

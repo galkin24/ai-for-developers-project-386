@@ -19,15 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BookingService_GetCalendar_FullMethodName   = "/calendar.v1.BookingService/GetCalendar"
-	BookingService_CreateBooking_FullMethodName = "/calendar.v1.BookingService/CreateBooking"
+	BookingService_GetCalendar_FullMethodName          = "/calendar.v1.BookingService/GetCalendar"
+	BookingService_CreateBooking_FullMethodName        = "/calendar.v1.BookingService/CreateBooking"
+	BookingService_ListUpcomingBookings_FullMethodName = "/calendar.v1.BookingService/ListUpcomingBookings"
 )
 
 // BookingServiceClient is the client API for BookingService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// BookingService — Бронирование: Календарь Типа встречи и Запись Гостя.
+// BookingService — Бронирование: Календарь Типа встречи, Запись Гостя и Предстоящие встречи.
 type BookingServiceClient interface {
 	// GetCalendar возвращает Календарь Типа встречи по Слагу; неизвестный Слаг — NOT_FOUND.
 	GetCalendar(ctx context.Context, in *GetCalendarRequest, opts ...grpc.CallOption) (*GetCalendarResponse, error)
@@ -35,6 +36,9 @@ type BookingServiceClient interface {
 	// Ошибки полей и start не из Календаря — INVALID_ARGUMENT (validation_failed),
 	// неизвестный Тип встречи — NOT_FOUND, интервал занят — ALREADY_EXISTS (slot_taken).
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*CreateBookingResponse, error)
+	// ListUpcomingBookings возвращает Предстоящие встречи Владельца: Записи по всем Типам встреч
+	// с концом позже «сейчас», по началу по возрастанию.
+	ListUpcomingBookings(ctx context.Context, in *ListUpcomingBookingsRequest, opts ...grpc.CallOption) (*ListUpcomingBookingsResponse, error)
 }
 
 type bookingServiceClient struct {
@@ -65,11 +69,21 @@ func (c *bookingServiceClient) CreateBooking(ctx context.Context, in *CreateBook
 	return out, nil
 }
 
+func (c *bookingServiceClient) ListUpcomingBookings(ctx context.Context, in *ListUpcomingBookingsRequest, opts ...grpc.CallOption) (*ListUpcomingBookingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListUpcomingBookingsResponse)
+	err := c.cc.Invoke(ctx, BookingService_ListUpcomingBookings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
 //
-// BookingService — Бронирование: Календарь Типа встречи и Запись Гостя.
+// BookingService — Бронирование: Календарь Типа встречи, Запись Гостя и Предстоящие встречи.
 type BookingServiceServer interface {
 	// GetCalendar возвращает Календарь Типа встречи по Слагу; неизвестный Слаг — NOT_FOUND.
 	GetCalendar(context.Context, *GetCalendarRequest) (*GetCalendarResponse, error)
@@ -77,6 +91,9 @@ type BookingServiceServer interface {
 	// Ошибки полей и start не из Календаря — INVALID_ARGUMENT (validation_failed),
 	// неизвестный Тип встречи — NOT_FOUND, интервал занят — ALREADY_EXISTS (slot_taken).
 	CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error)
+	// ListUpcomingBookings возвращает Предстоящие встречи Владельца: Записи по всем Типам встреч
+	// с концом позже «сейчас», по началу по возрастанию.
+	ListUpcomingBookings(context.Context, *ListUpcomingBookingsRequest) (*ListUpcomingBookingsResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -92,6 +109,9 @@ func (UnimplementedBookingServiceServer) GetCalendar(context.Context, *GetCalend
 }
 func (UnimplementedBookingServiceServer) CreateBooking(context.Context, *CreateBookingRequest) (*CreateBookingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) ListUpcomingBookings(context.Context, *ListUpcomingBookingsRequest) (*ListUpcomingBookingsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUpcomingBookings not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -150,6 +170,24 @@ func _BookingService_CreateBooking_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_ListUpcomingBookings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUpcomingBookingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).ListUpcomingBookings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_ListUpcomingBookings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).ListUpcomingBookings(ctx, req.(*ListUpcomingBookingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -164,6 +202,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateBooking",
 			Handler:    _BookingService_CreateBooking_Handler,
+		},
+		{
+			MethodName: "ListUpcomingBookings",
+			Handler:    _BookingService_ListUpcomingBookings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

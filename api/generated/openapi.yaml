@@ -5,6 +5,21 @@ info:
   description: 'Сервис записи на звонок: типы встреч, свободные слоты и бронирования.'
 tags: []
 paths:
+  /api/admin/bookings:
+    get:
+      operationId: Api_listUpcomingBookings
+      summary: Предстоящие встречи
+      description: |-
+        Записи Владельца по всем Типам встреч, у которых конец позже «сейчас» (идущая встреча входит),
+        по началу по возрастанию, без пагинации. По дням их раскладывает фронт.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingList'
   /api/admin/meeting-types:
     post:
       operationId: Api_createMeetingType
@@ -232,6 +247,17 @@ components:
           maxLength: 500
           description: Комментарий Гостя, не длиннее 500 символов
       description: Запрос Записи
+    BookingList:
+      type: object
+      required:
+        - bookings
+      properties:
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+          description: Записи
+      description: 'Предстоящие встречи: Записи с концом позже «сейчас», по началу по возрастанию'
     BookingMeetingType:
       type: object
       required:

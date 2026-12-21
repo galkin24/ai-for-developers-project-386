@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
+import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,14 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Предстоящие встречи
+ *
+ * Записи Владельца по всем Типам встреч, у которых конец позже «сейчас» (идущая встреча входит),
+ * по началу по возрастанию, без пагинации. По дням их раскладывает фронт.
+ */
+export const apiListUpcomingBookings = <ThrowOnError extends boolean = false>(options?: Options<ApiListUpcomingBookingsData, ThrowOnError>): RequestResult<ApiListUpcomingBookingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ApiListUpcomingBookingsResponses, unknown, ThrowOnError>({ url: '/api/admin/bookings', ...options });
 
 /**
  * Создание Типа встречи

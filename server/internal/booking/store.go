@@ -1,9 +1,10 @@
 // Package booking — модуль Бронирование: Записи в памяти, Календарь Типа встречи,
-// создание Записи и (дальше) Предстоящие встречи. «Сейчас» берёт только из часов.
+// создание Записи и Предстоящие встречи. «Сейчас» берёт только из часов.
 package booking
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"time"
 	"uuid"
@@ -90,6 +91,23 @@ func (s *Store) Create(mt catalog.MeetingType, start time.Time, guest Guest) (Bo
 	}
 	s.bookings = append(s.bookings, b)
 	return b, nil
+}
+
+// Upcoming возвращает Предстоящие встречи: Записи всех Типов встреч, у которых конец позже «сейчас»
+// (идущая встреча входит), по началу по возрастанию.
+func (s *Store) Upcoming() []Booking {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := s.clock.Now()
+	upcoming := make([]Booking, 0, len(s.bookings))
+	for _, b := range s.bookings {
+		if b.End.After(now) {
+			upcoming = append(upcoming, b)
+		}
+	}
+	slices.SortFunc(upcoming, func(a, b Booking) int { return a.Start.Compare(b.Start) })
+	return upcoming
 }
 
 // findSlot ищет в Календаре Слот, который начинается в start (в любом поясе).

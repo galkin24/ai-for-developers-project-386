@@ -60,6 +60,15 @@ namespace Api {
   @route("/bookings")
   op createBooking(@body body: BookingCreate): CreatedBooking | ValidationError | NotFoundError | ConflictError;
 
+  @summary("Предстоящие встречи")
+  @doc("""
+    Записи Владельца по всем Типам встреч, у которых конец позже «сейчас» (идущая встреча входит),
+    по началу по возрастанию, без пагинации. По дням их раскладывает фронт.
+    """)
+  @get
+  @route("/admin/bookings")
+  op listUpcomingBookings(): BookingList;
+
   @summary("Профиль Владельца")
   @get
   @route("/owner")
@@ -225,6 +234,12 @@ model Booking {
 
   @doc("Момент создания Записи, RFC 3339 со смещением +03:00")
   createdAt: offsetDateTime;
+}
+
+@doc("Предстоящие встречи: Записи с концом позже «сейчас», по началу по возрастанию")
+model BookingList {
+  @doc("Записи")
+  bookings: Booking[];
 }
 
 @doc("Тип встречи, каким он был в момент Записи")

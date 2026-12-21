@@ -61,6 +61,16 @@ export type BookingCreate = {
 };
 
 /**
+ * Предстоящие встречи: Записи с концом позже «сейчас», по началу по возрастанию
+ */
+export type BookingList = {
+    /**
+     * Записи
+     */
+    bookings: Array<Booking>;
+};
+
+/**
  * Тип встречи, каким он был в момент Записи
  */
 export type BookingMeetingType = {
@@ -284,6 +294,22 @@ export type Slot = {
      */
     available: boolean;
 };
+
+export type ApiListUpcomingBookingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/bookings';
+};
+
+export type ApiListUpcomingBookingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: BookingList;
+};
+
+export type ApiListUpcomingBookingsResponse = ApiListUpcomingBookingsResponses[keyof ApiListUpcomingBookingsResponses];
 
 export type ApiCreateMeetingTypeData = {
     body: MeetingTypeCreate;
