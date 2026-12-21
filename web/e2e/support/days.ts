@@ -11,7 +11,7 @@ const MSK_OFFSET_MS = 3 * 60 * 60 * 1000;
  * а сценарий, который создаёт или меняет Типы встреч, — со своим Типом встречи.
  *
  * Занятые дни (offset → сценарий), дополняйте при добавлении сценария:
- *   0 — сегодня, никем не занят
+ *   0 — сегодня; #27 Календарь только читает его (первый Слот 10:30) — Записей здесь не создавать
  */
 export function scenarioDay(offset: number): string {
   return new Date(Date.parse(APP_NOW) + MSK_OFFSET_MS + offset * DAY_MS).toISOString().slice(0, 10);
