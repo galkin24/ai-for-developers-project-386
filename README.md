@@ -94,7 +94,13 @@ curl http://localhost:8080/api/meeting-types/znakomstvo
 
 curl http://localhost:8080/api/meeting-types/net-takogo
 # 404 {"code":"not_found","message":"Тип встречи не найден"}
+
+curl http://localhost:8080/api/meeting-types/znakomstvo/slots
+# {"timeZone":"Europe/Moscow","days":[{"date":"2026-12-21","slots":[
+#   {"start":"2026-12-21T10:30:00+03:00","end":"2026-12-21T10:45:00+03:00","available":true}, …]}, …]}
 ```
+
+Календарь Типа встречи (`/api/meeting-types/{slug}/slots`) — всегда 14 дней с сегодняшнего по Москве. Слоты идут с шагом 30 минут внутри Рабочих часов 09:00–18:00 Пн–Пт и начинаются строго позже текущего момента; у выходных `slots` пустой. Моменты — RFC 3339 со смещением `+03:00`, `available: false` — Слот пересекается с Записью. Неизвестный Слаг — 404 `not_found`.
 
 Ошибки API приходят в одном формате `{code, message, fields?}` (ADR-0002): `code` — машинный код (`not_found`, `validation_failed`, …), `message` — текст по-русски, `fields` — ошибки отдельных полей.
 
