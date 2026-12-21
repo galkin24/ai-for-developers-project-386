@@ -13,9 +13,10 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  // `vite preview` берёт прокси отсюда же. API_PROXY_TARGET задаёт e2e (playwright.config.ts).
   server: {
     proxy: {
-      "/api": "http://localhost:8080",
+      "/api": process.env.API_PROXY_TARGET ?? "http://localhost:8080",
     },
   },
 });

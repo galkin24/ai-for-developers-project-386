@@ -63,13 +63,27 @@ mise install
 mise run install
 ```
 
-`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`) и линтеры версий из `mise.toml`.
+`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), jq и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker: Hurl запускается из образа `ghcr.io/orange-opensource/hurl` версии `HURL_VERSION` из `mise.toml` (бинарник Hurl требует `libxml2.so.2`, которой нет в Ubuntu 26.04).
 
 ## Разработка
 
 ```bash
 mise run server   # бэкенд: REST на :8080, gRPC на :9090
 mise run web      # фронтенд: :5173, /api проксируется на бэкенд
+```
+
+Переменные окружения бэкенда:
+
+- `HTTP_PORT`, `GRPC_PORT` — порты REST и gRPC (по умолчанию 8080 и 9090).
+- `APP_NOW` — стартовый момент «сейчас» в RFC 3339, например `APP_NOW=2026-12-21T10:00:00+03:00 mise run server`. Дальше время идёт обычным ходом. Без переменной сервер берёт системное время, некорректное значение останавливает запуск.
+
+## Запуск в Docker
+
+Образ содержит только Go-сервис (REST и gRPC), фронтенд в него не входит. Версия Go берётся из `mise.toml` через `--build-arg GO_VERSION`.
+
+```bash
+docker build --build-arg GO_VERSION="$(mise current go)" -t calendar .
+docker run --rm -p 8080:8080 -p 9090:9090 calendar
 ```
 
 ## Использование
@@ -83,18 +97,80 @@ curl http://localhost:8080/api/owner
 
 curl http://localhost:8080/api/meeting-types
 # {"meetingTypes":[{"id":"…","slug":"znakomstvo","name":"Знакомство","description":"…","durationMinutes":15}, …]}
+
+curl http://localhost:8080/api/meeting-types/znakomstvo
+# {"id":"…","slug":"znakomstvo","name":"Знакомство","description":"…","durationMinutes":15}
+
+curl http://localhost:8080/api/meeting-types/net-takogo
+# 404 {"code":"not_found","message":"Тип встречи не найден"}
+
+curl http://localhost:8080/api/meeting-types/znakomstvo/slots
+# {"timeZone":"Europe/Moscow","days":[{"date":"2026-12-21","slots":[
+#   {"start":"2026-12-21T10:30:00+03:00","end":"2026-12-21T10:45:00+03:00","available":true}, …]}, …]}
+
+# Владелец создаёт Тип встречи; он сразу появляется в Каталоге
+curl -X POST http://localhost:8080/api/admin/meeting-types \
+  -H 'Content-Type: application/json' \
+  -d '{"slug":"audit-koda","name":"Аудит кода","description":"Смотрим код вместе.","durationMinutes":90}'
+# 201 {"id":"…","slug":"audit-koda","name":"Аудит кода","description":"Смотрим код вместе.","durationMinutes":90}
+# Слаг: a-z, 0-9 и одиночные дефисы, 3–64 символа; название 1–100 символов; описание до 500;
+# длительность 15, 30, 45, 60, 90 или 120 минут. Ошибки полей и неизвестные поля — 400 validation_failed,
+# Слаг занят — 409 {"code":"slug_taken","message":"Слаг уже занят другим типом встречи"}
+
+# Владелец правит Тип встречи по UUID: любое подмножество из slug, name, description
+curl -X PATCH http://localhost:8080/api/admin/meeting-types/0b6f3a52-6c1e-4d2a-9f0e-6a1d2c3b4e51 \
+  -H 'Content-Type: application/json' \
+  -d '{"slug":"privet","name":"Привет"}'
+# 200 {"id":"0b6f3a52-…","slug":"privet","name":"Привет","description":"…","durationMinutes":15}
+# Проверки те же, что при создании; свой текущий Слаг — не ошибка. Длительность не правится:
+# durationMinutes и другие неизвестные поля — 400 validation_failed. Неизвестный UUID — 404,
+# чужой Слаг — 409 slug_taken. Старая ссылка /book/znakomstvo после смены Слага отдаёт 404 (ADR-0001),
+# Записи хранят Тип встречи таким, каким он был в момент Записи.
+
+# Гость записывается на свободный Слот (start — начало Слота из Календаря, смещение любое)
+curl -X POST http://localhost:8080/api/bookings \
+  -H 'Content-Type: application/json' \
+  -d '{"meetingTypeId":"0b6f3a52-6c1e-4d2a-9f0e-6a1d2c3b4e51","start":"2026-12-22T10:00:00+03:00",
+       "name":"Иван Петров","email":"ivan@example.com","comment":"Хочу обсудить проект"}'
+# 201 {"id":"…","meetingType":{"id":"…","name":"Знакомство","description":"…","durationMinutes":15},
+#   "start":"2026-12-22T10:00:00+03:00","end":"2026-12-22T10:15:00+03:00",
+#   "guest":{"name":"Иван Петров","email":"ivan@example.com","comment":"Хочу обсудить проект"},
+#   "createdAt":"2026-12-21T10:00:00+03:00"}
+# Имя 1–100 символов после обрезки пробелов, email с одним @ и точкой в домене (до 254), комментарий до 500;
+# start не из Календаря — тоже 400 validation_failed (поле start). Неизвестный meetingTypeId — 404 not_found,
+# интервал пересекается с Записью любого Типа встречи — 409 {"code":"slot_taken","message":"Это время уже занято"}
+
+# Владелец смотрит Предстоящие встречи: Записи всех Типов встреч с концом позже «сейчас», по началу
+curl http://localhost:8080/api/admin/bookings
+# {"bookings":[{"id":"…","meetingType":{…},"start":"2026-12-22T10:00:00+03:00","end":"2026-12-22T10:15:00+03:00",
+#   "guest":{…},"createdAt":"…"}, …]}
 ```
+
+Календарь Типа встречи (`/api/meeting-types/{slug}/slots`) — всегда 14 дней с сегодняшнего по Москве. Слоты идут с шагом 30 минут внутри Рабочих часов 09:00–18:00 Пн–Пт и начинаются строго позже текущего момента; у выходных `slots` пустой. Моменты — RFC 3339 со смещением `+03:00`, `available: false` — Слот пересекается с Записью. Неизвестный Слаг — 404 `not_found`.
+
+Запись (`POST /api/bookings`) возможна только на свободный Слот, сервер проверяет это сам. Интервалы полуоткрытые `[start, end)`: Запись, которая начинается ровно в конце другой, разрешена, любое наложение — нет, в том числе между разными Типами встреч. Проверка и сохранение атомарны: из одновременных запросов на пересекающееся время проходит ровно один. `meetingType` в ответе — снимок Типа встречи на момент Записи. С одного email можно записываться сколько угодно раз.
+
+Предстоящие встречи (`GET /api/admin/bookings`) — все Записи, у которых конец позже текущего момента: идущая встреча остаётся в списке до своего конца. Порядок — по началу, без пагинации; по дням их раскладывает фронт.
+
+Ошибки API приходят в одном формате `{code, message, fields?}` (ADR-0002): `code` — машинный код (`not_found`, `validation_failed`, …), `message` — текст по-русски, `fields` — ошибки отдельных полей.
 
 ## Проверки
 
 ```bash
-mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода
-mise run smoke    # дымовой тест: сервис поднимается и отвечает
+mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода, e2e
+mise run e2e      # только браузерные сценарии (Playwright, Chromium)
+mise run smoke    # собирает Docker-образ, поднимает контейнер и прогоняет Hurl-сценарии из smoke/ (Hurl тоже в Docker)
 mise run fix      # автоисправление форматирования и линтеров
 mise run audit    # govulncheck
 ```
 
-Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) коммитятся, а `mise run check` падает, если они устарели.
+`mise run e2e` сам поднимает Go-сервер с фиксированным `APP_NOW` и `vite preview` с прокси `/api` на отдельных портах (18080/19090 и 14173), прогоняет сценарии из `web/e2e` и гасит оба процесса. Ответы API в сценариях не подменяются. Chromium ставит `mise run install`.
+
+Те же команды запускает CI в `.github/workflows/ci.yml`. Сгенерированные файлы (`api/generated`, `web/src/api/generated`, `server/gen`) создаются одной командой `mise run gen` и коммитятся, а `mise run check` падает, если они устарели или не закоммичены.
+
+## Релизы
+
+Релизы собирает [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release-please.yml`). На каждый пуш в `main` он обновляет release-PR: версия и `CHANGELOG.md` вычисляются из коммитов по Conventional Commits. Слияние release-PR создаёт тег `vX.Y.Z` и GitHub Release. Релиз один на весь сервис, первая версия — `0.1.0`; конфиг — `release-please-config.json`, текущая версия — `.release-please-manifest.json`. `mise run check:release` проверяет workflow (actionlint) и конфиг по JSON-схеме release-please.
 
 ---
 

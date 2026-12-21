@@ -17,6 +17,7 @@ import (
 
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/app"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/clock"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/owner"
 )
 
@@ -34,6 +35,11 @@ func run(ctx context.Context) error {
 	grpcPort := envOr("GRPC_PORT", "9090")
 	httpPort := envOr("HTTP_PORT", "8080")
 
+	clk, err := clock.FromEnv(os.Getenv("APP_NOW"))
+	if err != nil {
+		return err
+	}
+
 	catalogStore, err := catalog.SeedStore()
 	if err != nil {
 		return fmt.Errorf("seed catalog: %w", err)
@@ -48,7 +54,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("listen grpc: %w", err)
 	}
 
-	grpcServer := app.NewGRPCServer(catalogStore, ownerService)
+	grpcServer := app.NewGRPCServer(catalogStore, ownerService, clk)
 
 	conn, err := grpc.NewClient(
 		net.JoinHostPort("127.0.0.1", grpcPort),
@@ -80,7 +86,7 @@ func run(ctx context.Context) error {
 		errCh <- err
 	}()
 
-	slog.Info("server started", "http", httpPort, "grpc", grpcPort)
+	slog.Info("server started", "http", httpPort, "grpc", grpcPort, "now", clk.Now().Format(time.RFC3339))
 
 	select {
 	case <-ctx.Done():

@@ -1,5 +1,7 @@
 package catalog
 
+import "slices"
+
 // seedMeetingTypes — начальные Типы встреч, пока Владелец не может менять их в админке.
 // UUID и Слаги постоянные, чтобы ссылки /book/{slug} переживали перезапуск сервера.
 var seedMeetingTypes = []MeetingType{
@@ -24,6 +26,11 @@ var seedMeetingTypes = []MeetingType{
 		Description:     "Подробно пройдёмся по вашему проекту: архитектура, код, планы.",
 		DurationMinutes: 60,
 	},
+}
+
+// SeedMeetingTypes возвращает копию начальных Типов встреч.
+func SeedMeetingTypes() []MeetingType {
+	return slices.Clone(seedMeetingTypes)
 }
 
 // SeedStore создаёт хранилище с начальными данными.
