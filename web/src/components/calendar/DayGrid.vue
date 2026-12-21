@@ -1,34 +1,19 @@
 <script setup lang="ts">
-import { computed } from "vue";
-
 import type { CalendarDay } from "@/api/generated";
 import { hasFreeSlot } from "@/lib/calendar";
-import { dayOfMonth, formatDayLabel, formatMonth, weekdayFromMonday } from "@/lib/moscow";
+import { dayOfMonth, formatDayLabel } from "@/lib/moscow";
 import { cn } from "@/lib/utils";
 
-const props = defineProps<{ days: CalendarDay[]; selected?: string }>();
+import WeekGrid from "./WeekGrid.vue";
+
+defineProps<{ days: CalendarDay[]; selected?: string }>();
 const emit = defineEmits<{ select: [date: string] }>();
-
-const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-
-// Пустые ячейки перед первым днём окна, чтобы сетка начиналась с понедельника.
-const leading = computed(() => (props.days[0] ? weekdayFromMonday(props.days[0].date) : 0));
-const months = computed(() => [...new Set(props.days.map((d) => formatMonth(d.date)))]);
 </script>
 
 <template>
-  <section aria-labelledby="calendar-months" class="flex flex-col gap-2">
-    <h2 id="calendar-months" data-testid="calendar-months" class="font-medium">
-      {{ months.join(" – ") }}
-    </h2>
-    <div class="text-muted-foreground grid grid-cols-7 gap-1 text-center text-xs">
-      <span v-for="weekday in WEEKDAYS" :key="weekday" data-testid="weekday">{{ weekday }}</span>
-    </div>
-    <div class="grid grid-cols-7 gap-1">
-      <span v-for="n in leading" :key="`blank-${n}`" data-testid="calendar-blank" />
+  <WeekGrid :days="days" :heading-level="2">
+    <template #day="{ day }">
       <button
-        v-for="day in days"
-        :key="day.date"
         type="button"
         data-testid="calendar-day"
         :data-date="day.date"
@@ -59,6 +44,6 @@ const months = computed(() => [...new Set(props.days.map((d) => formatMonth(d.da
           "
         />
       </button>
-    </div>
-  </section>
+    </template>
+  </WeekGrid>
 </template>
