@@ -7,7 +7,7 @@ import { APP_NOW } from "./support/env.ts";
 const day = scenarioDay(1);
 
 test("Гость записывается, Владелец видит Запись в Предстоящих встречах", async ({ page }) => {
-  // «Сегодня» админки считает браузер: ставим его часы на APP_NOW сервера.
+  // «Сегодня» раздела Владельца считает браузер: ставим его часы на APP_NOW сервера.
   // Подменяется только Date в браузере, ответы API настоящие.
   await page.clock.setFixedTime(new Date(APP_NOW));
 
