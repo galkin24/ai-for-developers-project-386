@@ -41,7 +41,7 @@ func (s *Service) GetMeetingType(
 ) (*calendarv1.GetMeetingTypeResponse, error) {
 	mt, ok := s.store.MeetingTypeBySlug(req.GetSlug())
 	if !ok {
-		return nil, apierr.NotFound("Тип встречи не найден")
+		return nil, NotFoundError()
 	}
 	return &calendarv1.GetMeetingTypeResponse{MeetingType: toProto(mt)}, nil
 }
@@ -107,7 +107,7 @@ func (s *Service) UpdateMeetingType(
 	mt, err := s.store.Update(req.GetId(), patch)
 	switch {
 	case errors.Is(err, ErrNotFound):
-		return nil, apierr.NotFound("Тип встречи не найден")
+		return nil, NotFoundError()
 	case errors.Is(err, ErrDuplicateSlug):
 		return nil, apierr.New(apierr.SlugTaken, msgSlugTaken)
 	case err != nil:

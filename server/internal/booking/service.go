@@ -3,6 +3,7 @@ package booking
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -31,7 +32,7 @@ func (s *Service) GetCalendar(
 ) (*calendarv1.GetCalendarResponse, error) {
 	mt, ok := s.catalog.MeetingTypeBySlug(req.GetSlug())
 	if !ok {
-		return nil, apierr.NotFound("Тип встречи не найден")
+		return nil, catalog.NotFoundError()
 	}
 	return &calendarv1.GetCalendarResponse{Calendar: calendarToProto(s.store.Calendar(mt))}, nil
 }
@@ -49,24 +50,24 @@ func (s *Service) CreateBooking(
 	start, startErr := time.Parse(time.RFC3339, req.GetStart())
 	fields := checkGuest(guest)
 	if startErr != nil {
-		fields = append(fields, apierr.FieldError{Field: "start", Message: msgStartFormat})
+		fields = append(fields, apierr.FieldError{Field: "start", Message: msgStartInvalid})
 	}
 	if len(fields) > 0 {
-		return nil, apierr.New(apierr.ValidationFailed, msgValidation, fields...)
+		return nil, apierr.New(apierr.ValidationFailed, msgFieldsInvalid, fields...)
 	}
 
 	mt, ok := s.catalog.MeetingTypeByID(req.GetMeetingTypeId())
 	if !ok {
-		return nil, apierr.NotFound("Тип встречи не найден")
+		return nil, catalog.NotFoundError()
 	}
 
 	b, err := s.store.Create(mt, start, guest)
 	switch {
 	case errors.Is(err, ErrNotSlot):
-		return nil, apierr.New(apierr.ValidationFailed, msgValidation,
+		return nil, apierr.New(apierr.ValidationFailed, msgFieldsInvalid,
 			apierr.FieldError{Field: "start", Message: msgStartNotSlot})
 	case errors.Is(err, ErrSlotTaken):
-		return nil, apierr.New(apierr.SlotTaken, "Это время уже занято")
+		return nil, apierr.New(apierr.SlotTaken, msgSlotTaken)
 	case err != nil:
 		return nil, err
 	}
@@ -90,12 +91,26 @@ func (s *Service) ListUpcomingBookings(
 }
 
 const (
-	msgValidation   = "Проверьте поля Записи"
-	msgStartFormat  = "Начало должно быть моментом в формате RFC 3339"
-	msgStartNotSlot = "Это время нельзя выбрать: выберите Слот из Календаря"
-	maxNameLen      = 100
-	maxEmailLen     = 254
-	maxCommentLen   = 500
+	maxNameLen    = 100
+	maxEmailLen   = 254
+	maxCommentLen = 500
+)
+
+// Тексты ошибок Записи. Поля в ошибках названы как в JSON контракта.
+const (
+	msgFieldsInvalid = "Проверьте поля Записи"
+	msgStartInvalid  = "Начало должно быть моментом в формате RFC 3339"
+	msgStartNotSlot  = "Это время нельзя выбрать: выберите Слот из Календаря"
+	msgNameRequired  = "Укажите имя"
+	msgEmailRequired = "Укажите email"
+	msgEmailInvalid  = "Email должен быть вида name@example.com"
+	msgSlotTaken     = "Это время уже занято"
+)
+
+var (
+	msgNameTooLong    = fmt.Sprintf("Имя не длиннее %d символов", maxNameLen)
+	msgEmailTooLong   = fmt.Sprintf("Email не длиннее %d символов", maxEmailLen)
+	msgCommentTooLong = fmt.Sprintf("Комментарий не длиннее %d символов", maxCommentLen)
 )
 
 // checkGuest проверяет поля Гостя по правилам Записи; длины считаются в символах.
@@ -103,20 +118,20 @@ func checkGuest(g Guest) []apierr.FieldError {
 	var fields []apierr.FieldError
 	switch n := utf8.RuneCountInString(g.Name); {
 	case n == 0:
-		fields = append(fields, apierr.FieldError{Field: "name", Message: "Укажите имя"})
+		fields = append(fields, apierr.FieldError{Field: "name", Message: msgNameRequired})
 	case n > maxNameLen:
-		fields = append(fields, apierr.FieldError{Field: "name", Message: "Имя не длиннее 100 символов"})
+		fields = append(fields, apierr.FieldError{Field: "name", Message: msgNameTooLong})
 	}
 	switch {
 	case g.Email == "":
-		fields = append(fields, apierr.FieldError{Field: "email", Message: "Укажите email"})
+		fields = append(fields, apierr.FieldError{Field: "email", Message: msgEmailRequired})
 	case utf8.RuneCountInString(g.Email) > maxEmailLen:
-		fields = append(fields, apierr.FieldError{Field: "email", Message: "Email не длиннее 254 символов"})
+		fields = append(fields, apierr.FieldError{Field: "email", Message: msgEmailTooLong})
 	case !validEmail(g.Email):
-		fields = append(fields, apierr.FieldError{Field: "email", Message: "Email должен быть вида name@example.com"})
+		fields = append(fields, apierr.FieldError{Field: "email", Message: msgEmailInvalid})
 	}
 	if utf8.RuneCountInString(g.Comment) > maxCommentLen {
-		fields = append(fields, apierr.FieldError{Field: "comment", Message: "Комментарий не длиннее 500 символов"})
+		fields = append(fields, apierr.FieldError{Field: "comment", Message: msgCommentTooLong})
 	}
 	return fields
 }
