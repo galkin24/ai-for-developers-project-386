@@ -94,6 +94,15 @@ curl http://localhost:8080/api/meeting-types/znakomstvo
 
 curl http://localhost:8080/api/meeting-types/net-takogo
 # 404 {"code":"not_found","message":"Тип встречи не найден"}
+
+# Владелец создаёт Тип встречи; он сразу появляется в Каталоге
+curl -X POST http://localhost:8080/api/admin/meeting-types \
+  -H 'Content-Type: application/json' \
+  -d '{"slug":"audit-koda","name":"Аудит кода","description":"Смотрим код вместе.","durationMinutes":90}'
+# 201 {"id":"…","slug":"audit-koda","name":"Аудит кода","description":"Смотрим код вместе.","durationMinutes":90}
+# Слаг: a-z, 0-9 и одиночные дефисы, 3–64 символа; название 1–100 символов; описание до 500;
+# длительность 15, 30, 45, 60, 90 или 120 минут. Ошибки полей и неизвестные поля — 400 validation_failed,
+# Слаг занят — 409 {"code":"slug_taken","message":"Слаг уже занят другим типом встречи"}
 ```
 
 Ошибки API приходят в одном формате `{code, message, fields?}` (ADR-0002): `code` — машинный код (`not_found`, `validation_failed`, …), `message` — текст по-русски, `fields` — ошибки отдельных полей.
