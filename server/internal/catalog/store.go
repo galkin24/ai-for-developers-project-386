@@ -28,18 +28,16 @@ type Store struct {
 
 // NewStore создаёт хранилище и проверяет Слаги: формат и уникальность.
 func NewStore(meetingTypes []MeetingType) (*Store, error) {
-	seen := make(map[string]struct{}, len(meetingTypes))
+	s := &Store{meetingTypes: make([]MeetingType, 0, len(meetingTypes))}
 	for _, mt := range meetingTypes {
 		if err := ValidateSlug(mt.Slug); err != nil {
 			return nil, fmt.Errorf("тип встречи %q: %w", mt.Name, err)
 		}
-		if _, dup := seen[mt.Slug]; dup {
-			return nil, fmt.Errorf("тип встречи %q (%s): %w", mt.Name, mt.Slug, ErrDuplicateSlug)
+		if err := s.Add(mt); err != nil {
+			return nil, fmt.Errorf("тип встречи %q (%s): %w", mt.Name, mt.Slug, err)
 		}
-		seen[mt.Slug] = struct{}{}
 	}
-
-	return &Store{meetingTypes: slices.Clone(meetingTypes)}, nil
+	return s, nil
 }
 
 // MeetingTypes возвращает Каталог по длительности по возрастанию, при равной длительности — по названию.
@@ -60,10 +58,8 @@ func (s *Store) Add(mt MeetingType) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	for _, existing := range s.meetingTypes {
-		if existing.Slug == mt.Slug {
-			return ErrDuplicateSlug
-		}
+	if s.slugTakenLocked(mt.Slug, "") {
+		return ErrDuplicateSlug
 	}
 	s.meetingTypes = append(s.meetingTypes, mt)
 	return nil
@@ -71,28 +67,30 @@ func (s *Store) Add(mt MeetingType) error {
 
 // MeetingTypeBySlug ищет Тип встречи по Слагу; ok = false, если такого Слага нет.
 func (s *Store) MeetingTypeBySlug(slug string) (mt MeetingType, ok bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	for _, candidate := range s.meetingTypes {
-		if candidate.Slug == slug {
-			return candidate, true
-		}
-	}
-	return MeetingType{}, false
+	return s.find(func(mt MeetingType) bool { return mt.Slug == slug })
 }
 
 // MeetingTypeByID ищет Тип встречи по UUID; ok = false, если такого нет.
 func (s *Store) MeetingTypeByID(id string) (mt MeetingType, ok bool) {
+	return s.find(func(mt MeetingType) bool { return mt.ID == id })
+}
+
+func (s *Store) find(match func(MeetingType) bool) (MeetingType, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	for _, candidate := range s.meetingTypes {
-		if candidate.ID == id {
-			return candidate, true
-		}
+	if i := slices.IndexFunc(s.meetingTypes, match); i >= 0 {
+		return s.meetingTypes[i], true
 	}
 	return MeetingType{}, false
+}
+
+// slugTakenLocked — занят ли Слаг Типом встречи, кроме Типа встречи с UUID exceptID.
+// Вызывается под блокировкой s.mu.
+func (s *Store) slugTakenLocked(slug, exceptID string) bool {
+	return slices.ContainsFunc(s.meetingTypes, func(mt MeetingType) bool {
+		return mt.Slug == slug && (exceptID == "" || mt.ID != exceptID)
+	})
 }
 
 // ErrNotFound означает, что Типа встречи с таким UUID нет.
@@ -118,10 +116,8 @@ func (s *Store) Update(id string, p Patch) (MeetingType, error) {
 	}
 	mt := s.meetingTypes[i]
 	if p.Slug != nil {
-		for _, other := range s.meetingTypes {
-			if other.ID != id && other.Slug == *p.Slug {
-				return MeetingType{}, ErrDuplicateSlug
-			}
+		if s.slugTakenLocked(*p.Slug, id) {
+			return MeetingType{}, ErrDuplicateSlug
 		}
 		mt.Slug = *p.Slug
 	}
