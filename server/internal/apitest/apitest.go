@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
@@ -26,6 +27,7 @@ import (
 
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/app"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/clock"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/owner"
 )
 
@@ -35,10 +37,18 @@ type Options struct {
 	MeetingTypes []catalog.MeetingType
 	// Owner — профиль Владельца. Нулевое значение — owner.Seed.
 	Owner owner.Owner
+	// Now — «сейчас» сервера на старте теста. Нулевое значение — DefaultNow.
+	Now time.Time
 }
+
+// DefaultNow — «сейчас» сервера в тесте, если Options.Now не задан: понедельник 2026-12-21 10:00 по Москве.
+var DefaultNow = time.Date(2026, 12, 21, 10, 0, 0, 0, time.FixedZone("MSK", 3*60*60))
 
 // API — запущенное в процессе приложение и клиент к его REST.
 type API struct {
+	// Clock — часы сервера. Стоят на месте; тест сдвигает их через Advance или Set.
+	Clock *clock.Fake
+
 	t      testing.TB
 	base   string
 	router routers.Router
@@ -65,11 +75,17 @@ func Start(t testing.TB, opts Options) *API {
 		t.Fatalf("owner.NewService: %v", err)
 	}
 
+	now := opts.Now
+	if now.IsZero() {
+		now = DefaultNow
+	}
+	fakeClock := clock.NewFake(now)
+
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
-	grpcServer := app.NewGRPCServer(catalogStore, ownerService)
+	grpcServer := app.NewGRPCServer(catalogStore, ownerService, fakeClock)
 	go func() { _ = grpcServer.Serve(lis) }()
 	t.Cleanup(grpcServer.Stop)
 
@@ -83,7 +99,9 @@ func Start(t testing.TB, opts Options) *API {
 	if err != nil {
 		t.Fatalf("gateway: %v", err)
 	}
-	return New(t, handler)
+	api := New(t, handler)
+	api.Clock = fakeClock
+	return api
 }
 
 // New оборачивает произвольный REST-обработчик клиентом со сверкой ответов с OpenAPI.

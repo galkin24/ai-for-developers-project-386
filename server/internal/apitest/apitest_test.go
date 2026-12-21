@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/apitest"
 )
@@ -104,5 +105,31 @@ func TestContractViolationsFailTheTest(t *testing.T) {
 				t.Fatalf("failed = %q, want one failure containing %q", failed, tt.want)
 			}
 		})
+	}
+}
+
+func TestStartUsesFakeClockAtGivenMoment(t *testing.T) {
+	now := time.Date(2026, 12, 23, 17, 45, 0, 0, time.UTC)
+	api := apitest.Start(t, apitest.Options{Now: now})
+
+	if got := api.Clock.Now(); !got.Equal(now) {
+		t.Fatalf("Clock.Now() = %v, want %v", got, now)
+	}
+	api.Clock.Advance(15 * time.Minute)
+	if got, want := api.Clock.Now(), time.Date(2026, 12, 23, 18, 0, 0, 0, time.UTC); !got.Equal(want) {
+		t.Fatalf("Clock.Now() after Advance = %v, want %v", got, want)
+	}
+}
+
+func TestStartDefaultsToFixedMoment(t *testing.T) {
+	api := apitest.Start(t, apitest.Options{})
+
+	// Понедельник 2026-12-21 10:00 по Москве.
+	want := time.Date(2026, 12, 21, 7, 0, 0, 0, time.UTC)
+	if got := api.Clock.Now(); !got.Equal(want) {
+		t.Fatalf("Clock.Now() = %v, want %v", got, want)
+	}
+	if !apitest.DefaultNow.Equal(want) {
+		t.Fatalf("DefaultNow = %v, want %v", apitest.DefaultNow, want)
 	}
 }
