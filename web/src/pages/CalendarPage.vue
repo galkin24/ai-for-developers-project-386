@@ -110,13 +110,25 @@ async function book(meetingType: MeetingType, guest: GuestValues) {
       slotTaken.value = true;
       void loadCalendar();
     } else {
-      formErrors.value = toFormErrors(error);
+      formErrors.value = bookingErrors(error);
     }
   } catch (error) {
     formErrors.value = toFormErrors(error);
   } finally {
     submitting.value = false;
   }
+}
+
+/**
+ * Ошибка у поля `start` значит, что Слот уже нельзя выбрать (например, он начался):
+ * у формы нет такого поля, поэтому текст идёт общей строкой, а Календарь обновляется.
+ */
+function bookingErrors(error: unknown): FormErrors {
+  const errors = toFormErrors(error);
+  const { start, ...fields } = errors.fields;
+  if (start === undefined) return errors;
+  void loadCalendar();
+  return { fields, message: start };
 }
 
 watch(

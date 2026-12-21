@@ -255,6 +255,30 @@ describe("Запись Гостя", () => {
     expect(page.find('[data-testid="booking-confirmation"]').exists()).toBe(false);
   });
 
+  it("при 400 по полю start показывает ошибку в окне и обновляет Календарь", async () => {
+    const page = await openCalendar();
+    await chooseSlot(page, "10:00–11:00");
+    vi.mocked(apiCreateBooking).mockResolvedValue(
+      failed(400, {
+        code: "validation_failed",
+        message: "Проверьте поля Записи",
+        fields: [
+          { field: "start", message: "Это время нельзя выбрать: выберите Слот из Календаря" },
+        ],
+      }),
+    );
+    // К ответу Слот 10:00 уже начался и пропал из Календаря.
+    vi.mocked(apiGetCalendar).mockResolvedValue(calendar([slot("2026-12-23", "11:00", "12:00")]));
+
+    await fillAndSubmit();
+
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain(
+      "Это время нельзя выбрать: выберите Слот из Календаря",
+    );
+    expect(apiGetCalendar).toHaveBeenCalledTimes(2);
+    expect(page.findAll('[data-testid="slot-time"]').map((s) => s.text())).toEqual(["11:00–12:00"]);
+  });
+
   it("при 409 slot_taken закрывает окно, перезагружает Календарь и показывает баннер", async () => {
     const page = await openCalendar();
     await chooseSlot(page, "10:00–11:00");
