@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -63,12 +64,23 @@ func TestCalendarWindowAndWeekends(t *testing.T) {
 func TestCalendarWeekendSlotsAreEmptyArray(t *testing.T) {
 	api := apitest.Start(t, apitest.Options{MeetingTypes: testMeetingTypes})
 
-	body := api.Get("/api/meeting-types/konsultaciya/slots").RequireStatus(http.StatusOK).Body
+	// Сырые значения полей: protojson расставляет пробелы случайно, поэтому сравниваем после разбора.
+	var cal struct {
+		Days []map[string]json.RawMessage `json:"days"`
+	}
+	api.Get("/api/meeting-types/konsultaciya/slots").RequireStatus(http.StatusOK).Decode(&cal)
 
 	// У выходных пустой массив, а не отсутствующее поле.
-	if want := `{"date":"2026-12-26","slots":[]}`; !strings.Contains(string(body), want) {
-		t.Errorf("body не содержит %s:\n%s", want, body)
+	for _, day := range cal.Days {
+		if string(day["date"]) != `"2026-12-26"` {
+			continue
+		}
+		if slots, ok := day["slots"]; !ok || strings.Join(strings.Fields(string(slots)), "") != "[]" {
+			t.Errorf("slots субботы = %s, want []", slots)
+		}
+		return
 	}
+	t.Errorf("субботы 2026-12-26 нет в Календаре")
 }
 
 func TestCalendarSkipsPastStartsToday(t *testing.T) {
