@@ -35,4 +35,9 @@ test("Владелец создаёт Тип встречи, тот появля
   const header = page.getByTestId("meeting-type-header");
   await expect(header.getByRole("heading", { level: 1 })).toHaveText("E2E Создание типа");
   await expect(header).toContainText("Тип встречи из браузерного сценария.");
+
+  // Календарь нового Типа: Слоты по 45 минут, последний целиком в Рабочих часах.
+  await expect(page.getByTestId("calendar-day")).toHaveCount(14);
+  await expect(page.getByTestId("slot-time").first()).toHaveText("10:30–11:15");
+  await expect(page.getByTestId("slot-time").last()).toHaveText("17:00–17:45");
 });
