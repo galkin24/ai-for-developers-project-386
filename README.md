@@ -117,6 +117,16 @@ curl -X POST http://localhost:8080/api/admin/meeting-types \
 # длительность 15, 30, 45, 60, 90 или 120 минут. Ошибки полей и неизвестные поля — 400 validation_failed,
 # Слаг занят — 409 {"code":"slug_taken","message":"Слаг уже занят другим типом встречи"}
 
+# Владелец правит Тип встречи по UUID: любое подмножество из slug, name, description
+curl -X PATCH http://localhost:8080/api/admin/meeting-types/0b6f3a52-6c1e-4d2a-9f0e-6a1d2c3b4e51 \
+  -H 'Content-Type: application/json' \
+  -d '{"slug":"privet","name":"Привет"}'
+# 200 {"id":"0b6f3a52-…","slug":"privet","name":"Привет","description":"…","durationMinutes":15}
+# Проверки те же, что при создании; свой текущий Слаг — не ошибка. Длительность не правится:
+# durationMinutes и другие неизвестные поля — 400 validation_failed. Неизвестный UUID — 404,
+# чужой Слаг — 409 slug_taken. Старая ссылка /book/znakomstvo после смены Слага отдаёт 404 (ADR-0001),
+# Записи хранят Тип встречи таким, каким он был в момент Записи.
+
 # Гость записывается на свободный Слот (start — начало Слота из Календаря, смещение любое)
 curl -X POST http://localhost:8080/api/bookings \
   -H 'Content-Type: application/json' \

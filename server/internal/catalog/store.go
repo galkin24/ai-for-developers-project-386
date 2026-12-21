@@ -3,6 +3,7 @@ package catalog
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -92,4 +93,44 @@ func (s *Store) MeetingTypeByID(id string) (mt MeetingType, ok bool) {
 		}
 	}
 	return MeetingType{}, false
+}
+
+// ErrNotFound означает, что Типа встречи с таким UUID нет.
+var ErrNotFound = errors.New("тип встречи не найден")
+
+// Patch — правка Типа встречи: nil-поле не меняется. Длительность не правится.
+type Patch struct {
+	Slug        *string
+	Name        *string
+	Description *string
+}
+
+// Update применяет правку к Типу встречи с UUID id и возвращает его новую версию.
+// Нет такого UUID — ErrNotFound; Слаг занят другим Типом встречи — ErrDuplicateSlug (свой текущий Слаг не конфликт).
+// Поиск, проверка Слага и замена идут под одной блокировкой.
+func (s *Store) Update(id string, p Patch) (MeetingType, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	i := slices.IndexFunc(s.meetingTypes, func(mt MeetingType) bool { return mt.ID == id })
+	if i < 0 {
+		return MeetingType{}, ErrNotFound
+	}
+	mt := s.meetingTypes[i]
+	if p.Slug != nil {
+		for _, other := range s.meetingTypes {
+			if other.ID != id && other.Slug == *p.Slug {
+				return MeetingType{}, ErrDuplicateSlug
+			}
+		}
+		mt.Slug = *p.Slug
+	}
+	if p.Name != nil {
+		mt.Name = *p.Name
+	}
+	if p.Description != nil {
+		mt.Description = *p.Description
+	}
+	s.meetingTypes[i] = mt
+	return mt, nil
 }

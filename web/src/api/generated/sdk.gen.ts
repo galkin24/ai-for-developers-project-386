@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses } from './types.gen';
+import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses, ApiUpdateMeetingTypeData, ApiUpdateMeetingTypeErrors, ApiUpdateMeetingTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -34,6 +34,24 @@ export const apiListUpcomingBookings = <ThrowOnError extends boolean = false>(op
  */
 export const apiCreateMeetingType = <ThrowOnError extends boolean = false>(options: Options<ApiCreateMeetingTypeData, ThrowOnError>): RequestResult<ApiCreateMeetingTypeResponses, ApiCreateMeetingTypeErrors, ThrowOnError> => (options.client ?? client).post<ApiCreateMeetingTypeResponses, ApiCreateMeetingTypeErrors, ThrowOnError>({
     url: '/api/admin/meeting-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Правка Типа встречи
+ *
+ * Владелец меняет у Типа встречи любое подмножество из Слага, названия и описания; длительность не меняется.
+ * Проверки полей те же, что при создании; свой текущий Слаг ошибкой не считается.
+ * После смены Слага старая ссылка отдаёт 404 (ADR-0001), Записи хранят Тип встречи таким, каким он был в момент Записи.
+ * Ошибки полей и неизвестные поля в теле (например, `durationMinutes`) — 400 `validation_failed`,
+ * неизвестный UUID — 404 `not_found`, Слаг занят другим Типом встречи — 409 `slug_taken`.
+ */
+export const apiUpdateMeetingType = <ThrowOnError extends boolean = false>(options: Options<ApiUpdateMeetingTypeData, ThrowOnError>): RequestResult<ApiUpdateMeetingTypeResponses, ApiUpdateMeetingTypeErrors, ThrowOnError> => (options.client ?? client).patch<ApiUpdateMeetingTypeResponses, ApiUpdateMeetingTypeErrors, ThrowOnError>({
+    url: '/api/admin/meeting-types/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

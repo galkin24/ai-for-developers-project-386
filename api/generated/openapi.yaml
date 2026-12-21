@@ -53,6 +53,54 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MeetingTypeCreate'
+  /api/admin/meeting-types/{id}:
+    patch:
+      operationId: Api_updateMeetingType
+      summary: Правка Типа встречи
+      description: |-
+        Владелец меняет у Типа встречи любое подмножество из Слага, названия и описания; длительность не меняется.
+        Проверки полей те же, что при создании; свой текущий Слаг ошибкой не считается.
+        После смены Слага старая ссылка отдаёт 404 (ADR-0001), Записи хранят Тип встречи таким, каким он был в момент Записи.
+        Ошибки полей и неизвестные поля в теле (например, `durationMinutes`) — 400 `validation_failed`,
+        неизвестный UUID — 404 `not_found`, Слаг занят другим Типом встречи — 409 `slug_taken`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: Нарушены правила полей запроса или в теле есть неизвестные поля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTypeUpdate'
   /api/bookings:
     post:
       operationId: Api_createBooking
@@ -464,6 +512,24 @@ components:
             $ref: '#/components/schemas/MeetingType'
           description: Типы встреч по длительности по возрастанию, при равной длительности — по названию
       description: Каталог типов встреч
+    MeetingTypeUpdate:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: Новый Слаг по ADR-0001; старая ссылка после смены отдаёт 404
+        name:
+          type: string
+          maxLength: 100
+          description: 'Название: 1–100 символов после обрезки пробелов по краям'
+        description:
+          type: string
+          maxLength: 500
+          description: 'Описание: 0–500 символов'
+      description: 'Правка Типа встречи: только переданные поля меняются. Других полей в теле быть не должно.'
     Owner:
       type: object
       required:

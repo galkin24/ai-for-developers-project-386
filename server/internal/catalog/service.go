@@ -77,6 +77,45 @@ func (s *Service) CreateMeetingType(
 	return &calendarv1.CreateMeetingTypeResponse{MeetingType: toProto(mt)}, nil
 }
 
+// UpdateMeetingType правит у Типа встречи переданные поля из Слага, названия и описания.
+// Проверки те же, что при создании, но только у переданных полей; свой текущий Слаг — не конфликт.
+func (s *Service) UpdateMeetingType(
+	_ context.Context, req *calendarv1.UpdateMeetingTypeRequest,
+) (*calendarv1.UpdateMeetingTypeResponse, error) {
+	body := req.GetPatch()
+	var (
+		patch  Patch
+		checks []*apierr.FieldError
+	)
+	if body.Slug != nil {
+		patch.Slug = body.Slug
+		checks = append(checks, checkSlug(*patch.Slug))
+	}
+	if body.Name != nil {
+		name := normalizeName(body.GetName())
+		patch.Name = &name
+		checks = append(checks, checkName(name))
+	}
+	if body.Description != nil {
+		patch.Description = body.Description
+		checks = append(checks, checkDescription(*patch.Description))
+	}
+	if err := validationError(checks...); err != nil {
+		return nil, err
+	}
+
+	mt, err := s.store.Update(req.GetId(), patch)
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return nil, apierr.NotFound("Тип встречи не найден")
+	case errors.Is(err, ErrDuplicateSlug):
+		return nil, apierr.New(apierr.SlugTaken, msgSlugTaken)
+	case err != nil:
+		return nil, err
+	}
+	return &calendarv1.UpdateMeetingTypeResponse{MeetingType: toProto(mt)}, nil
+}
+
 func toProto(mt MeetingType) *calendarv1.MeetingType {
 	return &calendarv1.MeetingType{
 		Id:              mt.ID,

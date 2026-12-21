@@ -264,6 +264,24 @@ export type MeetingTypeList = {
 };
 
 /**
+ * Правка Типа встречи: только переданные поля меняются. Других полей в теле быть не должно.
+ */
+export type MeetingTypeUpdate = {
+    /**
+     * Новый Слаг по ADR-0001; старая ссылка после смены отдаёт 404
+     */
+    slug?: string;
+    /**
+     * Название: 1–100 символов после обрезки пробелов по краям
+     */
+    name?: string;
+    /**
+     * Описание: 0–500 символов
+     */
+    description?: string;
+};
+
+/**
  * Профиль Владельца, к которому записываются Гости
  */
 export type Owner = {
@@ -339,6 +357,41 @@ export type ApiCreateMeetingTypeResponses = {
 };
 
 export type ApiCreateMeetingTypeResponse = ApiCreateMeetingTypeResponses[keyof ApiCreateMeetingTypeResponses];
+
+export type ApiUpdateMeetingTypeData = {
+    body: MeetingTypeUpdate;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/admin/meeting-types/{id}';
+};
+
+export type ApiUpdateMeetingTypeErrors = {
+    /**
+     * Нарушены правила полей запроса или в теле есть неизвестные поля
+     */
+    400: Error;
+    /**
+     * Ресурс не найден
+     */
+    404: Error;
+    /**
+     * Конфликт с существующими данными: `slug_taken` или `slot_taken`
+     */
+    409: Error;
+};
+
+export type ApiUpdateMeetingTypeError = ApiUpdateMeetingTypeErrors[keyof ApiUpdateMeetingTypeErrors];
+
+export type ApiUpdateMeetingTypeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: MeetingType;
+};
+
+export type ApiUpdateMeetingTypeResponse = ApiUpdateMeetingTypeResponses[keyof ApiUpdateMeetingTypeResponses];
 
 export type ApiCreateBookingData = {
     body: BookingCreate;

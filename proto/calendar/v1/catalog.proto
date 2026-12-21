@@ -29,6 +29,15 @@ service CatalogService {
       response_body: "meeting_type"
     };
   }
+
+  // UpdateMeetingType правит у типа встречи Слаг, название и описание (раздел Владельца).
+  rpc UpdateMeetingType(UpdateMeetingTypeRequest) returns (UpdateMeetingTypeResponse) {
+    option (google.api.http) = {
+      patch: "/api/admin/meeting-types/{id}"
+      body: "patch"
+      response_body: "meeting_type"
+    };
+  }
 }
 
 message ListMeetingTypesRequest {}
@@ -51,6 +60,25 @@ message CreateMeetingTypeRequest {
   string description = 3;
   // Длительность в минутах: 15, 30, 45, 60, 90 или 120.
   int32 duration_minutes = 4;
+}
+
+message UpdateMeetingTypeRequest {
+  // UUID типа встречи из пути.
+  string id = 1;
+  // Тело PATCH: только переданные поля меняются.
+  MeetingTypePatch patch = 2;
+}
+
+// MeetingTypePatch — изменяемые поля типа встречи. Длительности здесь нет:
+// gateway отвергает неизвестные поля, так что duration_minutes в теле — 400.
+message MeetingTypePatch {
+  optional string slug = 1;
+  optional string name = 2;
+  optional string description = 3;
+}
+
+message UpdateMeetingTypeResponse {
+  MeetingType meeting_type = 1;
 }
 
 message CreateMeetingTypeResponse {

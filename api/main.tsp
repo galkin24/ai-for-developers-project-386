@@ -39,6 +39,21 @@ namespace Api {
   @route("/admin/meeting-types")
   op createMeetingType(@body body: MeetingTypeCreate): CreatedMeetingType | ValidationError | ConflictError;
 
+  @summary("Правка Типа встречи")
+  @doc("""
+    Владелец меняет у Типа встречи любое подмножество из Слага, названия и описания; длительность не меняется.
+    Проверки полей те же, что при создании; свой текущий Слаг ошибкой не считается.
+    После смены Слага старая ссылка отдаёт 404 (ADR-0001), Записи хранят Тип встречи таким, каким он был в момент Записи.
+    Ошибки полей и неизвестные поля в теле (например, `durationMinutes`) — 400 `validation_failed`,
+    неизвестный UUID — 404 `not_found`, Слаг занят другим Типом встречи — 409 `slug_taken`.
+    """)
+  @patch(#{ implicitOptionality: false })
+  @route("/admin/meeting-types/{id}")
+  op updateMeetingType(
+    @path @format("uuid") id: string,
+    @body body: MeetingTypeUpdate,
+  ): MeetingType | ValidationError | NotFoundError | ConflictError;
+
   @summary("Календарь Типа встречи")
   @doc("""
     Слоты Типа встречи на 14 календарных дней с сегодняшнего по Москве. Сетку считает только сервер:
@@ -141,6 +156,23 @@ model MeetingTypeCreate {
 
   @doc("Длительность в минутах")
   durationMinutes: MeetingTypeDuration;
+}
+
+@doc("Правка Типа встречи: только переданные поля меняются. Других полей в теле быть не должно.")
+model MeetingTypeUpdate {
+  @doc("Новый Слаг по ADR-0001; старая ссылка после смены отдаёт 404")
+  @minLength(3)
+  @maxLength(64)
+  @pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
+  slug?: string;
+
+  @doc("Название: 1–100 символов после обрезки пробелов по краям")
+  @maxLength(100)
+  name?: string;
+
+  @doc("Описание: 0–500 символов")
+  @maxLength(500)
+  description?: string;
 }
 
 @doc("Тип встречи создан")
