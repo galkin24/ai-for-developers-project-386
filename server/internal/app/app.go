@@ -13,12 +13,14 @@ import (
 	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/apierr"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/clock"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/owner"
 )
 
 // NewGRPCServer возвращает gRPC-сервер со всеми сервисами приложения.
-func NewGRPCServer(catalogStore *catalog.Store, ownerService *owner.Service) *grpc.Server {
+// clk — часы сервера: из них правила бронирования берут «сейчас».
+func NewGRPCServer(catalogStore *catalog.Store, ownerService *owner.Service, clk clock.Clock) *grpc.Server {
 	server := grpc.NewServer()
 	healthv1.RegisterHealthServiceServer(server, health.New())
 	calendarv1.RegisterCatalogServiceServer(server, catalog.NewService(catalogStore))
