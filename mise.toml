@@ -5,6 +5,7 @@ pnpm = "12.24.0"
 buf = "1.75.0"
 gh = "2.106.1"
 golangci-lint = "2.15.0"
+hurl = "8.1.0"
 actionlint = "1.7.12"
 jsonschema = "17.3.3"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
@@ -133,8 +134,19 @@ run = [
 ]
 
 [tasks.smoke]
-description = "Дымовой тест: приложение поднимается и отвечает"
-run = "bash scripts/smoke.sh"
+description = "Дымовой тест: собрать Docker-образ, поднять контейнер и прогнать Hurl-сценарии из smoke/"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+image="calendar-smoke:local"
+docker build --tag "$image" .
+container="$(docker run --detach --rm --publish 127.0.0.1::8080 "$image")"
+trap 'docker logs "$container" || true; docker stop "$container" >/dev/null || true' EXIT
+base="http://$(docker port "$container" 8080/tcp | head -n 1)"
+echo "smoke: контейнер $container на $base"
+hurl --variable "base=$base" --retry 50 --retry-interval 200 smoke/health.hurl >/dev/null
+hurl --test --variable "base=$base" smoke/*.hurl
+'''
 
 [tasks.fix]
 description = "Автоисправление форматирования и линтеров"

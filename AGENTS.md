@@ -23,7 +23,7 @@ mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, 
 mise run check:release            # workflow (actionlint) и конфиг release-please (JSON-схема)
 mise run e2e                      # браузерные сценарии Playwright против настоящего сервера
 mise run check                    # все проверки, включая e2e (это же запускает CI)
-mise run smoke                    # дымовой тест запущенного сервиса
+mise run smoke                    # Docker-образ + Hurl-сценарии из smoke/ (нужен Docker)
 mise run fix                      # автоисправление форматирования и линтеров
 ```
 
