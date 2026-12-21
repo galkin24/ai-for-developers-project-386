@@ -49,12 +49,25 @@ run = [
   "buf format --diff --exit-code --path proto/health --path proto/calendar",
 ]
 
-[tasks."check:generated"]
-description = "Перегенерировать OpenAPI, SDK и Go-код и проверить, что они не устарели"
+[tasks.gen]
+description = "Вся генерация: TypeSpec → OpenAPI → SDK и proto → Go"
 run = [
   "mise run proto:build",
   "mise run sdk:build",
-  "git diff --exit-code -- api/generated web/src/api/generated server/gen",
+]
+
+[tasks."check:generated"]
+description = "Перегенерировать OpenAPI, SDK и Go-код и проверить, что они не устарели"
+run = [
+  "mise run gen",
+  """
+  changes="$(git status --porcelain --untracked-files=all -- api/generated web/src/api/generated server/gen)"
+  if [ -n "$changes" ]; then
+    echo "Сгенерированные файлы устарели или не закоммичены. Запустите mise run gen и закоммитьте результат:" >&2
+    echo "$changes" >&2
+    exit 1
+  fi
+  """,
 ]
 
 [tasks."check:web"]
