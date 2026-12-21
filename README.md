@@ -63,7 +63,7 @@ mise install
 mise run install
 ```
 
-`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), Hurl, jq и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker.
+`mise install` ставит Go, Node.js, pnpm, buf, GitHub CLI (`gh`), jq и линтеры версий из `mise.toml`. Для `mise run smoke` нужен Docker: Hurl запускается из образа `ghcr.io/orange-opensource/hurl` версии `HURL_VERSION` из `mise.toml` (бинарник Hurl требует `libxml2.so.2`, которой нет в Ubuntu 26.04).
 
 ## Разработка
 
@@ -159,7 +159,7 @@ curl http://localhost:8080/api/admin/bookings
 ```bash
 mise run check    # линтеры, форматирование, типы, тесты, сборка, актуальность сгенерированного кода, e2e
 mise run e2e      # только браузерные сценарии (Playwright, Chromium)
-mise run smoke    # собирает Docker-образ, поднимает контейнер и прогоняет Hurl-сценарии из smoke/
+mise run smoke    # собирает Docker-образ, поднимает контейнер и прогоняет Hurl-сценарии из smoke/ (Hurl тоже в Docker)
 mise run fix      # автоисправление форматирования и линтеров
 mise run audit    # govulncheck
 ```

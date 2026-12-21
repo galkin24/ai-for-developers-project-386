@@ -23,7 +23,7 @@ mise run check:web                # фронт: oxlint, oxfmt, vue-tsc, vitest, 
 mise run check:release            # workflow (actionlint) и конфиг release-please (JSON-схема)
 mise run e2e                      # браузерные сценарии Playwright против настоящего сервера
 mise run check                    # все проверки, включая e2e (это же запускает CI)
-mise run smoke                    # Docker-образ + Hurl-сценарии из smoke/ (нужен Docker)
+mise run smoke                    # Docker-образ + Hurl-сценарии из smoke/ (нужен Docker, Hurl тоже из образа)
 mise run fix                      # автоисправление форматирования и линтеров
 ```
 
@@ -36,7 +36,7 @@ mise run fix                      # автоисправление формат�
 - API-тесты бэкенда пиши через `server/internal/apitest`: он поднимает приложение в процессе и сверяет каждый ответ с `api/generated/openapi.yaml`.
 - Браузерные сценарии (`web/e2e`) не подменяют ответы API (`page.route` и т. п. запрещены проверкой). Эндпоинта сброса нет: сценарий, который создаёт данные, работает в своём дне (`scenarioDay` из `web/e2e/support/days.ts`, реестр дней там же) или со своим Типом встречи.
 - Не отключай правила линтеров, чтобы прошел билд. Исключение — узкое (путь и правило), с причиной и решением человека.
-- Версии инструментов меняются только в `mise.toml` (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
+- Версии инструментов меняются только в `mise.toml` (Hurl — переменная `HURL_VERSION` в `[env]`, он запускается из Docker-образа) (и `package.json`/`go.mod` для зависимостей), не в отдельных скриптах.
 - Скиллы из `.claude/skills` (набор mattpocock/skills) не правь руками: обновляй через `npx skills@latest update`, версии фиксирует `skills-lock.json`.
 - Коммиты — по [Conventional Commits](https://www.conventionalcommits.org/ru/v1.0.0/): `<type>(<scope>): <описание>`, типы `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`.
 - Коммит реализации ссылается на тикет, который он закрывает: номер в скобках в конце описания, например `feat(web): запись на свободный слот (#28)`. Коммиты без тикета (служебные правки) номер не указывают.

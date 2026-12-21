@@ -5,7 +5,6 @@ pnpm = "12.24.0"
 buf = "1.75.0"
 gh = "2.106.1"
 golangci-lint = "2.15.0"
-hurl = "8.1.0"
 actionlint = "1.7.12"
 jsonschema = "17.3.3"
 jq = "1.8.1"
@@ -13,6 +12,12 @@ jq = "1.8.1"
 "go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"
 "go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "1.6.2"
 "go:github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway" = "2.34.0"
+
+[env]
+# Hurl для mise run smoke запускается из официального Docker-образа
+# ghcr.io/orange-opensource/hurl:<версия>: бинарник Hurl слинкован с libxml2.so.2,
+# которой нет в Ubuntu 26.04 (локально и на ubuntu-latest в CI).
+HURL_VERSION = "8.1.0"
 
 [tasks.install]
 description = "Установить зависимости API и фронтенда"
@@ -141,12 +146,18 @@ run = '''
 set -euo pipefail
 image="calendar-smoke:local"
 docker build --build-arg GO_VERSION="$(mise current go)" --tag "$image" .
-container="$(docker run --detach --rm --publish 127.0.0.1::8080 "$image")"
+container="$(docker run --detach --rm "$image")"
 trap 'docker logs "$container" || true; docker stop "$container" >/dev/null || true' EXIT
-base="http://$(docker port "$container" 8080/tcp | head -n 1)"
-echo "smoke: контейнер $container на $base"
-hurl --variable "base=$base" --retry 50 --retry-interval 200 smoke/health.hurl >/dev/null
-hurl --test --variable "base=$base" smoke/*.hurl
+echo "smoke: контейнер $container"
+# Hurl живёт в сетевом пространстве контейнера сервиса и ходит на localhost:8080
+hurl() {
+  docker run --rm --network "container:$container" \
+    --volume "$PWD/smoke:/smoke:ro" --workdir / \
+    "ghcr.io/orange-opensource/hurl:$HURL_VERSION" \
+    --variable base=http://localhost:8080 "$@"
+}
+hurl --retry 50 --retry-interval 200 smoke/health.hurl >/dev/null
+hurl --test smoke/*.hurl
 '''
 
 [tasks.fix]
