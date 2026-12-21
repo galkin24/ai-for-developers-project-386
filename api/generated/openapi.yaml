@@ -54,6 +54,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/meeting-types/{slug}/slots:
+    get:
+      operationId: Api_getCalendar
+      summary: Календарь Типа встречи
+      description: |-
+        Слоты Типа встречи на 14 календарных дней с сегодняшнего по Москве. Сетку считает только сервер:
+        Рабочие часы 09:00–18:00 Пн–Пт, старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже «сейчас».
+        Неизвестный Слаг — 404 `not_found`.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/owner:
     get:
       operationId: Api_getOwner
@@ -68,6 +95,41 @@ paths:
                 $ref: '#/components/schemas/Owner'
 components:
   schemas:
+    Calendar:
+      type: object
+      required:
+        - timeZone
+        - days
+      properties:
+        timeZone:
+          type: string
+          enum:
+            - Europe/Moscow
+          description: Часовой пояс Владельца, в котором считаются все правила
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDay'
+          minItems: 14
+          maxItems: 14
+          description: Ровно 14 дней подряд с сегодняшнего по Москве
+      description: 'Календарь: окно из 14 календарных дней со Слотами одного Типа встречи'
+    CalendarDay:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          type: string
+          format: date
+          description: Дата по Москве
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: Слоты дня по возрастанию начала. У выходных пусто, прошедшие сегодня старты не приходят
+      description: День Календаря
     Error:
       type: object
       required:
@@ -174,6 +236,25 @@ components:
           type: string
           description: Короткое описание; отсутствует, если Владелец его не задал
       description: Профиль Владельца, к которому записываются Гости
+    Slot:
+      type: object
+      required:
+        - start
+        - end
+        - available
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: Начало, RFC 3339 со смещением +03:00
+        end:
+          type: string
+          format: date-time
+          description: Конец, RFC 3339 со смещением +03:00
+        available:
+          type: boolean
+          description: false — Слот пересекается с Записью (занят)
+      description: Слот — интервал сетки Календаря [start, end)
 servers:
   - url: http://localhost:8080
     description: Локальный сервер

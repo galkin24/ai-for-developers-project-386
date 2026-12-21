@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
+import type { ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -36,6 +36,15 @@ export const apiListMeetingTypes = <ThrowOnError extends boolean = false>(option
  * Тип встречи для страницы /book/{slug}. Неизвестный или сменённый Слаг — 404 `not_found`.
  */
 export const apiGetMeetingType = <ThrowOnError extends boolean = false>(options: Options<ApiGetMeetingTypeData, ThrowOnError>): RequestResult<ApiGetMeetingTypeResponses, ApiGetMeetingTypeErrors, ThrowOnError> => (options.client ?? client).get<ApiGetMeetingTypeResponses, ApiGetMeetingTypeErrors, ThrowOnError>({ url: '/api/meeting-types/{slug}', ...options });
+
+/**
+ * Календарь Типа встречи
+ *
+ * Слоты Типа встречи на 14 календарных дней с сегодняшнего по Москве. Сетку считает только сервер:
+ * Рабочие часы 09:00–18:00 Пн–Пт, старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже «сейчас».
+ * Неизвестный Слаг — 404 `not_found`.
+ */
+export const apiGetCalendar = <ThrowOnError extends boolean = false>(options: Options<ApiGetCalendarData, ThrowOnError>): RequestResult<ApiGetCalendarResponses, ApiGetCalendarErrors, ThrowOnError> => (options.client ?? client).get<ApiGetCalendarResponses, ApiGetCalendarErrors, ThrowOnError>({ url: '/api/meeting-types/{slug}/slots', ...options });
 
 /**
  * Профиль Владельца

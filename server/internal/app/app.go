@@ -12,6 +12,7 @@ import (
 	calendarv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1"
 	healthv1 "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/apierr"
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/booking"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/catalog"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/clock"
 	"github.com/galkin24/ai-for-developers-project-386/server/internal/health"
@@ -19,12 +20,13 @@ import (
 )
 
 // NewGRPCServer возвращает gRPC-сервер со всеми сервисами приложения.
-// clk — часы сервера: из них правила бронирования берут «сейчас».
+// clk — часы сервера: из них Бронирование берёт «сейчас».
 func NewGRPCServer(catalogStore *catalog.Store, ownerService *owner.Service, clk clock.Clock) *grpc.Server {
 	server := grpc.NewServer()
 	healthv1.RegisterHealthServiceServer(server, health.New())
 	calendarv1.RegisterCatalogServiceServer(server, catalog.NewService(catalogStore))
 	calendarv1.RegisterOwnerServiceServer(server, ownerService)
+	calendarv1.RegisterBookingServiceServer(server, booking.NewService(catalogStore, booking.NewStore(clk)))
 	return server
 }
 
@@ -39,6 +41,9 @@ func NewGateway(ctx context.Context, conn *grpc.ClientConn) (http.Handler, error
 	}
 	if err := calendarv1.RegisterOwnerServiceHandler(ctx, mux, conn); err != nil {
 		return nil, fmt.Errorf("register owner gateway: %w", err)
+	}
+	if err := calendarv1.RegisterBookingServiceHandler(ctx, mux, conn); err != nil {
+		return nil, fmt.Errorf("register booking gateway: %w", err)
 	}
 	return mux, nil
 }

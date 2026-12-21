@@ -30,6 +30,16 @@ namespace Api {
   @route("/meeting-types/{slug}")
   op getMeetingType(@path slug: string): MeetingType | NotFoundError;
 
+  @summary("Календарь Типа встречи")
+  @doc("""
+    Слоты Типа встречи на 14 календарных дней с сегодняшнего по Москве. Сетку считает только сервер:
+    Рабочие часы 09:00–18:00 Пн–Пт, старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже «сейчас».
+    Неизвестный Слаг — 404 `not_found`.
+    """)
+  @get
+  @route("/meeting-types/{slug}/slots")
+  op getCalendar(@path slug: string): Calendar | NotFoundError;
+
   @summary("Профиль Владельца")
   @get
   @route("/owner")
@@ -78,6 +88,38 @@ model MeetingType {
 model MeetingTypeList {
   @doc("Типы встреч по длительности по возрастанию, при равной длительности — по названию")
   meetingTypes: MeetingType[];
+}
+
+@doc("Календарь: окно из 14 календарных дней со Слотами одного Типа встречи")
+model Calendar {
+  @doc("Часовой пояс Владельца, в котором считаются все правила")
+  timeZone: "Europe/Moscow";
+
+  @doc("Ровно 14 дней подряд с сегодняшнего по Москве")
+  @minItems(14)
+  @maxItems(14)
+  days: CalendarDay[];
+}
+
+@doc("День Календаря")
+model CalendarDay {
+  @doc("Дата по Москве")
+  date: plainDate;
+
+  @doc("Слоты дня по возрастанию начала. У выходных пусто, прошедшие сегодня старты не приходят")
+  slots: Slot[];
+}
+
+@doc("Слот — интервал сетки Календаря [start, end)")
+model Slot {
+  @doc("Начало, RFC 3339 со смещением +03:00")
+  start: offsetDateTime;
+
+  @doc("Конец, RFC 3339 со смещением +03:00")
+  end: offsetDateTime;
+
+  @doc("false — Слот пересекается с Записью (занят)")
+  available: boolean;
 }
 
 @doc("Машинный код ошибки (ADR-0002)")
